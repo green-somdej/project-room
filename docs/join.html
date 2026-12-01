@@ -167,6 +167,8 @@ td.n{color:var(--line)}
 .err{margin-top:10px;background:#fee2e2;color:#991b1b;border-radius:12px;padding:9px 12px;font-size:14px}
 [data-theme="dark"] .err{background:#450a0a;color:#fecaca}
 .note{margin-top:10px;background:var(--soft);border-radius:12px;padding:9px 12px;font-size:13.5px;color:var(--ink-2)}
+.note.ok{background:#d1fae5;color:#065f46}
+.linkb:disabled{opacity:.5;cursor:default;text-decoration:none}
 .row{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:16px}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 4px}
 .chips span{background:var(--soft);border:1px solid var(--line);border-radius:999px;padding:3px 10px;font-size:13.5px}
@@ -509,9 +511,9 @@ body{background:radial-gradient(900px 420px at 100% -10%,#e6f3ff 0%,transparent 
       var open = openFor(p), st = myStatus(p), sel = !!S.pick[p.key], s = p.stats || {}, mm = s.main;
       var c = p.members || {};
       var memTxt = [c.staff ? '🩺 ' + num(c.staff) : '', c.dept ? '🏢 ' + num(c.dept) : '', c.public ? '🙋 ' + num(c.public) : '', c.company ? '🏭 ' + num(c.company) : ''].filter(Boolean).join(' · ');
+      /* ส่งข้อมูลได้เลยโดยไม่ต้องรอสมัคร — รายการเข้าสถานะ "รอยืนยัน" แล้วผู้ดูแลอนุมัติครั้งเดียว */
       var act = '';
-      if (open && st === 'approved' && p.action && (S.aud === 'staff' || S.aud === 'dept' || OUTSIDER_ACTION[p.key])) act = '<a class="btn" href="' + appLink(p.key, p.action) + '">ร่วมกิจกรรม →</a>';
-      else if (open && p.action && (S.aud === 'public' || S.aud === 'company') && OUTSIDER_ACTION[p.key] && !st) act = '';
+      if (open && p.action && (S.aud === 'staff' || S.aud === 'dept' || OUTSIDER_ACTION[p.key])) act = '<a class="btn' + (st === 'approved' ? '' : ' pri') + '" href="' + appLink(p.key, p.action) + '">' + (st === 'approved' ? 'ร่วมกิจกรรม →' : '📝 ส่งข้อมูลได้เลย →') + '</a>';
       var pickBtn = !open ? '<span class="meta">' + (p.isOpen ? 'ไม่เปิดรับ' + AUD_BY[S.aud].t : 'ปิดรับสมัครชั่วคราว · ติดตามผลได้') + '</span>'
         : (st === 'approved' || st === 'pending') ? '' :
         '<button class="btn pick" type="button" data-pick="' + p.key + '" aria-pressed="' + sel + '"><span class="box">' + (sel ? '✓' : '') + '</span>' + (sel ? 'เลือกแล้ว' : 'เลือกโครงการนี้') + '</button>';
@@ -525,12 +527,14 @@ body{background:radial-gradient(900px 420px at 100% -10%,#e6f3ff 0%,transparent 
         (mm ? '<div class="num"><b>' + num(mm.year, mm.dec) + '</b><small>' + esc(mm.unit) + ' · ' + esc(mm.label) + ' ' + yShort(S.home.year, S.home.basis) + '</small></div><div class="meta">สะสมทั้งโครงการ ' + num(mm.total, mm.dec) + ' ' + esc(mm.unit) + (memTxt ? ' · ' + memTxt : '') + '</div>'
             : '<div class="meta">' + (memTxt || 'ยังไม่มีข้อมูลตัวเลข') + '</div>') +
         (open && p.howTo ? '<div class="meta">📌 ' + esc(p.howTo) + '</div>' : '') +
-        '<div class="acts">' + pickBtn + act + '<button class="btn" type="button" data-stat="' + p.key + '">📈 ดูสถิติ</button></div></article>';
+        '<div class="acts">' + pickBtn + act + '<button class="btn" type="button" data-stat="' + p.key + '">📈 ดูสถิติ</button>' +
+        (PEOPLE_KEYS[p.key] ? '<button class="btn" type="button" data-people="' + p.key + '">👥 ผู้ร่วมโครงการ</button>' : '') + '</div></article>';
     }).join('') || '<div class="empty">ยังไม่มีโครงการ</div>';
   }
   function togglePick(k) { if (S.pick[k]) delete S.pick[k]; else S.pick[k] = 1; paintGrid(); paintBasket(); }
   $('grid').addEventListener('click', function (e) {
     var s = e.target.closest('[data-stat]'); if (s) return openStats(s.dataset.stat);
+    var pp = e.target.closest('[data-people]'); if (pp) return openPeople(pp.dataset.people);
     if (e.target.closest('a')) return;
     var b = e.target.closest('[data-pick]') || e.target.closest('[data-card]');   // แตะตรงไหนของการ์ดก็เลือกได้
     if (b) togglePick(b.dataset.pick || b.dataset.card);
@@ -588,11 +592,11 @@ body{background:radial-gradient(900px 420px at 100% -10%,#e6f3ff 0%,transparent 
         html += '<div class="whoami">✅ ' + esc(S.sess.user.nameMasked) + ' · รหัส ' + esc(S.sess.user.codeMasked) + (S.sess.user.status === 'pending' ? ' <span class="st wait">บัญชีรอยืนยัน</span>' : '') +
           ' <button type="button" class="linkb" id="fSwitch">ไม่ใช่ฉัน</button></div>';
       } else {
-        var su = mode === 'signup';
-        html += '<div class="tabs" role="tablist"><button type="button" role="tab" aria-selected="' + !su + '" data-m="login">มีบัญชีแล้ว</button><button type="button" role="tab" aria-selected="' + su + '" data-m="signup">ใช้ครั้งแรก</button></div>' +
-          '<div class="g2"><label class="fld"><span>รหัสเจ้าหน้าที่ 7 หลัก</span><input class="inp" id="fCode" type="password" inputmode="numeric" maxlength="7" autocomplete="off" placeholder="•••••••"></label>' +
-          '<label class="fld"><span>' + (su ? 'ตั้งรหัสผ่าน (8 ตัวขึ้นไป)' : 'รหัสผ่าน') + '</span><input class="inp" id="fPw" type="password" maxlength="100" autocomplete="' + (su ? 'new-password' : 'current-password') + '"></label></div>' +
-          (su ? '<label class="fld"><span>ชื่อ-นามสกุล</span><input class="inp" id="fName" maxlength="100" autocomplete="off" placeholder="เช่น สมชาย ใจดี"></label>' : '');
+        // ใช้ครั้งแรก/ลืมรหัสผ่าน → หน้าต่างยืนยันอีเมล (staffLogin) แล้วกลับมาที่ใบสมัครนี้พร้อมโครงการที่เลือกไว้
+        html += '<div class="tabs" role="tablist"><button type="button" role="tab" aria-selected="true" data-m="login">มีบัญชีแล้ว</button><button type="button" role="tab" aria-selected="false" data-m="signup">ใช้ครั้งแรก (ยืนยันอีเมล)</button></div>' +
+          '<div class="g2"><label class="fld"><span>รหัสเจ้าหน้าที่ 7 หลัก หรืออีเมล</span><input class="inp" id="fCode" type="password" maxlength="120" autocomplete="off" placeholder="7 หลัก หรือ name@…"></label>' +
+          '<label class="fld"><span>รหัสผ่าน</span><input class="inp" id="fPw" type="password" maxlength="100" autocomplete="current-password"></label></div>' +
+          '<p class="mini-l"><button type="button" class="linkb" id="fForgot">ลืมรหัสผ่าน?</button> รับรหัสยืนยันทางอีเมลแล้วตั้งรหัสใหม่ได้ทันที</p>';
       }
       if (aud === 'dept') {
         var names = (S.matrix && S.matrix.names) || [];
@@ -612,25 +616,30 @@ body{background:radial-gradient(900px 420px at 100% -10%,#e6f3ff 0%,transparent 
         '<p class="mini-l">เคยลงทะเบียนแล้ว? <button type="button" class="linkb" id="fHave">ใช้รหัสสมาชิกเดิม</button></p>';
     }
     if (needEmail) html += '<label class="fld"><span>📧 อีเมลรับแจ้งผลและลิงก์เข้าโครงการ</span><input class="inp" id="fEmail" type="email" maxlength="120" autocomplete="email" value="' + esc(lastEmail) + '"></label>';
-    if (mode === 'signup' || mode === 'register') html += consentHtml();
+    if (mode === 'register') html += consentHtml();
     html += '<label class="chk"><input type="checkbox" id="fRem" checked><span>จดจำบนอุปกรณ์นี้ ครั้งหน้าไม่ต้องกรอกซ้ำ</span></label>' +
       '<div class="err hidden" id="fErr" role="alert"></div>' +
       '<div class="row"><button class="btn" type="button" data-close>ยกเลิก</button><button class="btn pri big" id="fGo" type="submit">📨 ส่งใบสมัคร</button></div></form>';
     openDlg(html);
 
-    $('dlgBody').querySelectorAll('[data-m]').forEach(function (b) { b.onclick = function () { openJoin(b.dataset.m); }; });
+    var backToJoin = function () { openJoin(); };
+    var leadJoin = 'เสร็จแล้วระบบพากลับมาที่ใบสมัคร ' + L.length + ' โครงการที่เลือกไว้';
+    $('dlgBody').querySelectorAll('[data-m]').forEach(function (b) {
+      b.onclick = function () { if (b.dataset.m === 'signup') staffLogin(leadJoin, backToJoin, 'signup'); else openJoin(b.dataset.m); };
+    });
     var on = function (id, fn) { var el = $(id); if (el) el.onclick = fn; };
+    on('fForgot', function () { staffLogin(leadJoin, backToJoin, 'reset'); });
     on('fSwitch', function () { if (staffLike) { signOutStaff(); openJoin('login'); } else { saveMember(null); openJoin('register'); } });
     on('fHave', function () { openJoin('member'); });
     on('fNew', function () { openJoin('register'); });
     on('fLost', recoverForm);
-    if ($('fCode')) $('fCode').addEventListener('input', function () { this.value = this.value.replace(/\D/g, '').slice(0, 7); });
+    if ($('fCode')) $('fCode').addEventListener('input', function () { if (/^\d*$/.test(this.value)) this.value = this.value.slice(0, 7); });
 
     $('fJoin').onsubmit = function (e) {
       e.preventDefault();
       var keys = L.map(function (p) { return p.key; }), rem = $('fRem').checked, email = v('fEmail');
       if (needEmail && !EMAIL_RE.test(email)) return showErr('กรุณากรอกอีเมลให้ถูกต้อง — ระบบส่งผลการสมัครและลิงก์เข้าโครงการไปที่อีเมลนี้');
-      if ((mode === 'signup' || mode === 'register') && !$('fAck').checked) return showErr('กรุณาติ๊กรับทราบประกาศความเป็นส่วนตัว');
+      if (mode === 'register' && !$('fAck').checked) return showErr('กรุณาติ๊กรับทราบประกาศความเป็นส่วนตัว');
       var btn = $('fGo'); busy(btn, true, 'กำลังส่ง…');
       var fail = function (m) { busy(btn, false, ' '); showErr(m); };
       var step;
@@ -639,11 +648,10 @@ body{background:radial-gradient(900px 420px at 100% -10%,#e6f3ff 0%,transparent 
         if (aud === 'dept' && dept.length < 2) return fail('กรุณาระบุชื่อหน่วยงาน');
         var auth = Promise.resolve(S.sess && S.sess.token);
         if (mode !== 'sess') {
-          var code = v('fCode'), pw = $('fPw').value, nm = mode === 'signup' ? v('fName').replace(/\s+/g, ' ') : '';
-          if (!/^\d{7}$/.test(code)) return fail('รหัสเจ้าหน้าที่ต้องเป็นตัวเลข 7 หลัก');
-          if (mode === 'signup' && (nm.length < 3 || nm.indexOf(' ') === -1)) return fail('กรุณากรอกทั้งชื่อและนามสกุล');
-          if (pw.length < (mode === 'signup' ? 8 : 1)) return fail(mode === 'signup' ? 'รหัสผ่านต้องมีอย่างน้อย 8 ตัวอักษร' : 'กรุณากรอกรหัสผ่าน');
-          auth = post(mode === 'signup' ? { action: 'portalSignup', code: code, name: nm, password: pw, ack: true, noticeVersion: NOTICE_VER } : { action: 'portalLogin', code: code, password: pw, noticeVersion: NOTICE_VER })
+          var code = v('fCode'), pw = $('fPw').value;
+          if (!/^\d{7}$/.test(code) && !EMAIL_RE.test(code)) return fail('กรอกรหัสเจ้าหน้าที่ 7 หลัก หรืออีเมล');
+          if (!pw) return fail('กรุณากรอกรหัสผ่าน');
+          auth = post({ action: 'portalLogin', code: code, password: pw, noticeVersion: NOTICE_VER })
             .then(function (r) {
               if (!r || !r.ok) throw new Error((r && r.error) || 'เข้าสู่ระบบไม่สำเร็จ');
               S.sess = { token: r.token, user: r.user };
@@ -690,38 +698,90 @@ body{background:radial-gradient(900px 420px at 100% -10%,#e6f3ff 0%,transparent 
     };
   }
 
-  /* --- เจ้าหน้าที่ --- */
-  function staffLogin(lead, next) {
-    var mode = 'login';
-    function render() {
-      var su = mode === 'signup';
-      openDlg('<h2 class="disp" id="dlgT">' + (su ? 'ใช้งานครั้งแรก (เจ้าหน้าที่)' : 'เข้าสู่ระบบเจ้าหน้าที่') + '</h2><p class="sub">' + esc(lead) + '</p>' +
+  /* --- เจ้าหน้าที่ ---
+   * login  : รหัสเจ้าหน้าที่ 7 หลัก หรืออีเมล + รหัสผ่าน
+   * signup : ① รหัส 7 หลัก + ชื่อ-นามสกุล + อีเมล → ส่งรหัสยืนยัน ② รหัสยืนยัน + ตั้งรหัสผ่าน → ใช้งานได้ทันที
+   * reset  : ลืมรหัสผ่าน ① รหัสหรืออีเมล → ส่งรหัสยืนยัน ② รหัสยืนยัน + รหัสผ่านใหม่
+   */
+  function staffLogin(lead, next, startMode) {
+    var mode = startMode || 'login', step = 1, f = { code: '', name: '', email: '', ack: false }, sent = null, timer = null;
+    function keep() { ['fCode', 'fName', 'fEmail'].forEach(function (id) { if ($(id)) f[id === 'fCode' ? 'code' : id === 'fName' ? 'name' : 'email'] = v(id); }); if ($('fAck')) f.ack = $('fAck').checked; }
+    function render(errMsg) {
+      clearInterval(timer);
+      var su = mode === 'signup', rs = mode === 'reset', lg = mode === 'login', s2 = !lg && step === 2, ro = s2 ? ' readonly' : '';
+      var title = su ? 'ใช้งานครั้งแรก (เจ้าหน้าที่)' : rs ? 'ลืมรหัสผ่าน' : 'เข้าสู่ระบบเจ้าหน้าที่';
+      var btnTxt = lg ? 'เข้าสู่ระบบ →' : !s2 ? '📧 ส่งรหัสยืนยันทางอีเมล →' : su ? 'ยืนยันและดำเนินการต่อ →' : 'ตั้งรหัสผ่านใหม่และเข้าสู่ระบบ →';
+      openDlg('<h2 class="disp" id="dlgT">' + title + '</h2><p class="sub">' + esc(lead) + '</p>' +
         '<div class="tabs" role="tablist"><button type="button" role="tab" aria-selected="' + !su + '" data-m="login">มีบัญชีแล้ว</button><button type="button" role="tab" aria-selected="' + su + '" data-m="signup">ใช้งานครั้งแรก</button></div>' +
-        '<form id="fLogin" novalidate><label class="fld"><span>รหัสเจ้าหน้าที่ 7 หลัก</span><input class="inp" id="fCode" type="password" inputmode="numeric" maxlength="7" autocomplete="off" placeholder="•••••••"></label>' +
-        (su ? '<label class="fld"><span>ชื่อ-นามสกุล</span><input class="inp" id="fName" maxlength="100" autocomplete="off" placeholder="เช่น สมชาย ใจดี"></label>' : '') +
-        '<label class="fld"><span>รหัสผ่าน</span><input class="inp" id="fPw" type="password" maxlength="100" autocomplete="' + (su ? 'new-password' : 'current-password') + '" placeholder="อย่างน้อย 8 ตัวอักษร"></label>' +
-        (su ? consentHtml() + '<div class="note">⏳ ผู้ดูแลระบบตรวจสอบว่าเป็นเจ้าหน้าที่ก่อนอนุมัติบัญชี — <b>โครงการที่เลือกไว้จะถูกบันทึกไว้ให้เลย</b> ไม่ต้องสมัครซ้ำ</div>' : '') +
+        '<form id="fLogin" novalidate><label class="fld"><span>' + (su ? 'รหัสเจ้าหน้าที่ 7 หลัก' : 'รหัสเจ้าหน้าที่ 7 หลัก หรืออีเมล') + '</span><input class="inp" id="fCode" type="password" inputmode="' + (su ? 'numeric' : 'text') + '" maxlength="' + (su ? 7 : 120) + '" autocomplete="off" placeholder="' + (su ? '•••••••' : '7 หลัก หรือ name@…') + '" value="' + esc(f.code) + '"' + ro + '></label>' +
+        (su ? '<label class="fld"><span>ชื่อ-นามสกุล</span><input class="inp" id="fName" maxlength="100" autocomplete="off" placeholder="เช่น สมชาย ใจดี" value="' + esc(f.name) + '"' + ro + '></label>' +
+              '<label class="fld"><span>📧 อีเมล (ระบบส่งรหัสยืนยันไปที่อีเมลนี้)</span><input class="inp" id="fEmail" type="email" maxlength="120" autocomplete="email" placeholder="name@redcross.or.th" value="' + esc(f.email) + '"' + ro + '></label>' : '') +
+        (s2 ? '<div class="note ok" id="fSent">' + (sent && sent.emailMasked
+                ? '✉️ ส่งรหัสยืนยันไปที่ <b>' + esc(sent.emailMasked) + '</b> แล้ว (ใช้ได้ 10 นาที · ไม่พบให้ดูในกล่องจดหมายขยะ/Junk)' +
+                  (su ? (sent.orgEmail ? '<br>✅ อีเมลองค์กร — ยืนยันแล้วใช้งานได้ทันที' : '<br>⏳ ไม่ใช่อีเมลองค์กร — ใช้งานได้ 2 ชั่วโมงแรก แล้วรอผู้ดูแลอนุมัติ') : '')
+                : '✉️ ' + esc((sent && sent.message) || 'ส่งรหัสยืนยันแล้ว')) + '</div>' +
+              '<label class="fld"><span>รหัสยืนยัน 6 หลักจากอีเมล</span><input class="inp" id="fOtp" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="••••••" style="letter-spacing:6px"></label>' +
+              '<p class="mini-l"><button type="button" class="linkb" id="fResend">ส่งรหัสอีกครั้ง</button> · <button type="button" class="linkb" id="fEdit">แก้ไขข้อมูล</button></p>' : '') +
+        (lg || s2 ? '<label class="fld"><span>' + (lg ? 'รหัสผ่าน' : 'ตั้งรหัสผ่าน' + (rs ? 'ใหม่' : '') + ' (8 ตัวขึ้นไป)') + '</span><input class="inp" id="fPw" type="password" maxlength="100" autocomplete="' + (lg ? 'current-password' : 'new-password') + '" placeholder="อย่างน้อย 8 ตัวอักษร"></label>' : '') +
+        (su && !s2 ? consentHtml() : '') +
+        (su ? '<div class="note">📧 <b>อีเมลองค์กร</b> ยืนยันแล้วใช้งานได้ทันที · อีเมลอื่นรอผู้ดูแลระบบตรวจสอบ — <b>โครงการที่เลือกไว้จะถูกบันทึกไว้ให้เลย</b> ไม่ต้องสมัครซ้ำ</div>' : '') +
+        (lg ? '<p class="mini-l"><button type="button" class="linkb" id="fForgot">ลืมรหัสผ่าน?</button> รับรหัสยืนยันทางอีเมลแล้วตั้งรหัสใหม่ได้ทันที</p>' : '') +
         '<label class="chk"><input type="checkbox" id="fRem" checked><span>จดจำบนอุปกรณ์นี้ (เก็บเฉพาะรหัสเข้าใช้ ไม่เก็บรหัสพนักงานและชื่อ)</span></label>' +
-        '<div class="err hidden" id="fErr" role="alert"></div><div class="row"><button class="btn" type="button" data-close>ยกเลิก</button><button class="btn pri" id="fGo" type="submit">' + (su ? 'สมัครและดำเนินการต่อ →' : 'เข้าสู่ระบบ →') + '</button></div></form>');
-      $('dlgBody').querySelectorAll('[data-m]').forEach(function (b) { b.onclick = function () { mode = b.dataset.m; render(); }; });
-      $('fCode').addEventListener('input', function () { this.value = this.value.replace(/\D/g, '').slice(0, 7); });
-      $('fLogin').onsubmit = function (e) {
-        e.preventDefault();
-        var code = v('fCode'), pw = $('fPw').value, name = su ? v('fName').replace(/\s+/g, ' ') : '';
-        if (!/^\d{7}$/.test(code)) return showErr('รหัสเจ้าหน้าที่ต้องเป็นตัวเลข 7 หลัก');
-        if (su && (name.length < 3 || name.indexOf(' ') === -1)) return showErr('กรุณากรอกทั้งชื่อและนามสกุล');
-        if (pw.length < (su ? 8 : 1)) return showErr(su ? 'รหัสผ่านต้องมีอย่างน้อย 8 ตัวอักษร' : 'กรุณากรอกรหัสผ่าน');
-        if (su && !$('fAck').checked) return showErr('กรุณาติ๊กรับทราบประกาศความเป็นส่วนตัว');
-        var btn = $('fGo'); busy(btn, true, 'กำลังตรวจสอบ…');
-        post(su ? { action: 'portalSignup', code: code, name: name, password: pw, ack: true, noticeVersion: NOTICE_VER } : { action: 'portalLogin', code: code, password: pw, noticeVersion: NOTICE_VER })
-          .then(function (r) {
-            busy(btn, false, ' ');
-            if (!r || !r.ok) return showErr((r && r.error) || 'เกิดข้อผิดพลาด');
-            S.sess = { token: r.token, user: r.user };
-            try { localStorage.removeItem(K.sess); sessionStorage.removeItem(K.sess); ($('fRem').checked ? localStorage : sessionStorage).setItem(K.sess, JSON.stringify(S.sess)); } catch (x) {}
-            paintMe(); refreshMine().then(function () { next(); });
-          }).catch(function () { busy(btn, false, ' '); showErr('เชื่อมต่อระบบไม่ได้ กรุณาลองใหม่'); });
-      };
+        '<div class="err hidden" id="fErr" role="alert"></div><div class="row"><button class="btn" type="button" data-close>ยกเลิก</button><button class="btn pri" id="fGo" type="submit">' + btnTxt + '</button></div></form>');
+      if ($('fAck')) $('fAck').checked = f.ack;
+      if (errMsg) showErr(errMsg);
+      $('dlgBody').querySelectorAll('[data-m]').forEach(function (b) { b.onclick = function () { keep(); mode = b.dataset.m; step = 1; render(); }; });
+      if ($('fForgot')) $('fForgot').onclick = function () { keep(); mode = 'reset'; step = 1; render(); };
+      if ($('fEdit')) $('fEdit').onclick = function () { step = 1; render(); };
+      if (su) $('fCode').addEventListener('input', function () { this.value = this.value.replace(/\D/g, '').slice(0, 7); });
+      if ($('fOtp')) {
+        $('fOtp').addEventListener('input', function () { this.value = this.value.replace(/\D/g, '').slice(0, 6); if (this.value.length === 6 && $('fPw')) $('fPw').focus(); });
+        setTimeout(function () { $('fOtp').focus(); }, 80);
+        var left = (sent && Number(sent.resendIn)) || 60, rb = $('fResend');
+        var tick = function () { rb.textContent = left > 0 ? 'ส่งรหัสอีกครั้ง (' + left + ')' : 'ส่งรหัสอีกครั้ง'; rb.disabled = left > 0; left--; if (left < 0) clearInterval(timer); };
+        tick(); timer = setInterval(tick, 1000);
+        rb.onclick = function () { if (!rb.disabled) requestOtp(rb); };
+      }
+      $('fLogin').onsubmit = submit;
+    }
+    function requestOtp(btn) {
+      busy(btn, true, 'กำลังส่ง…');
+      post(mode === 'signup' ? { action: 'portalSignupStart', code: f.code, name: f.name, email: f.email, ack: true, noticeVersion: NOTICE_VER } : { action: 'portalResetStart', id: f.code })
+        .then(function (r) {
+          busy(btn, false, ' ');
+          if (r && r.ok) { sent = r; step = 2; render(); return; }
+          if (r && r.code === 'HAS_ACCOUNT' && mode === 'signup') { mode = 'reset'; step = 1; render(r.error); return; }   // มีบัญชีแล้ว → พาไปตั้งรหัสผ่านใหม่ทางอีเมล
+          showErr((r && r.error) || 'ส่งรหัสยืนยันไม่สำเร็จ');
+        }).catch(function () { busy(btn, false, ' '); showErr('เชื่อมต่อระบบไม่ได้ กรุณาลองใหม่'); });
+    }
+    function submit(e) {
+      e.preventDefault();
+      if (step === 1) keep();
+      var su = mode === 'signup', rs = mode === 'reset', lg = mode === 'login', pw = $('fPw') ? $('fPw').value : '', otp = $('fOtp') ? $('fOtp').value : '';
+      var code = f.code.replace(/\s+/g, ''), name = f.name.replace(/\s+/g, ' ');
+      if (!/^\d{7}$/.test(code) && (su || !EMAIL_RE.test(code))) return showErr(su ? 'รหัสเจ้าหน้าที่ต้องเป็นตัวเลข 7 หลัก' : 'กรอกรหัสเจ้าหน้าที่ 7 หลัก หรืออีเมล');
+      if (su && (name.length < 3 || name.indexOf(' ') === -1)) return showErr('กรุณากรอกทั้งชื่อและนามสกุล');
+      if (su && !EMAIL_RE.test(f.email)) return showErr('กรุณากรอกอีเมลให้ถูกต้อง — ระบบส่งรหัสยืนยันไปที่อีเมลนี้');
+      if (su && step === 1 && !f.ack) return showErr('กรุณาติ๊กรับทราบประกาศความเป็นส่วนตัว');
+      var btn = $('fGo');
+      if (!lg && step === 1) { f.code = code; f.name = name; return requestOtp(btn); }
+      if (!lg && !/^\d{6}$/.test(otp)) return showErr('กรุณากรอกรหัสยืนยัน 6 หลักจากอีเมล');
+      if (pw.length < (lg ? 1 : 8)) return showErr(lg ? 'กรุณากรอกรหัสผ่าน' : 'รหัสผ่านต้องมีอย่างน้อย 8 ตัวอักษร');
+      var rem = $('fRem').checked;
+      busy(btn, true, 'กำลังตรวจสอบ…');
+      post(su ? { action: 'portalSignup', code: code, name: name, email: f.email, otp: otp, password: pw, ack: true, noticeVersion: NOTICE_VER }
+         : rs ? { action: 'portalResetPassword', id: code, otp: otp, newPassword: pw, noticeVersion: NOTICE_VER }
+              : { action: 'portalLogin', code: code, password: pw, noticeVersion: NOTICE_VER })
+        .then(function (r) {
+          busy(btn, false, ' ');
+          if (!r || !r.ok) { if (r && r.code === 'OTP_EXPIRED' && $('fOtp')) $('fOtp').value = ''; return showErr((r && r.error) || 'เกิดข้อผิดพลาด'); }
+          clearInterval(timer);
+          S.sess = { token: r.token, user: r.user };
+          try { localStorage.removeItem(K.sess); sessionStorage.removeItem(K.sess); (rem ? localStorage : sessionStorage).setItem(K.sess, JSON.stringify(S.sess)); } catch (x) {}
+          if (su) toast(r.autoApproved ? '✅ ยืนยันอีเมลแล้ว — บัญชีพร้อมใช้งาน' : '✅ ยืนยันอีเมลแล้ว — ใช้งานได้ทันที (รอผู้ดูแลอนุมัติภายหลัง)');
+          else if (rs) toast('✅ ตั้งรหัสผ่านใหม่เรียบร้อย');
+          paintMe(); refreshMine().then(function () { next(); });
+        }).catch(function () { busy(btn, false, ' '); showErr('เชื่อมต่อระบบไม่ได้ กรุณาลองใหม่'); });
     }
     render();
   }
@@ -774,7 +834,7 @@ body{background:radial-gradient(900px 420px at 100% -10%,#e6f3ff 0%,transparent 
     var card = member ? '<div class="mcard"><small>รหัสสมาชิกของท่าน · ใช้คู่กับเบอร์โทร ' + esc(member.phoneMasked || '') + '</small><div class="id">' + esc(member.memberId) + '</div><small>' + esc(member.orgName || member.nameMasked) + (member.emailMasked ? ' · ส่งรหัสไปที่ ' + esc(member.emailMasked) + ' แล้ว' : ' · กรุณาจดหรือถ่ายภาพหน้าจอเก็บไว้') + '</small></div>' : '';
     openDlg('<div class="done-ic" aria-hidden="true">🌱</div><h2 class="disp" id="dlgT" style="text-align:center">🎉 ' + esc(title) + '</h2>' + card + '<ul class="jl">' + rows + '</ul>' +
       (mailed ? '<div class="note">📧 ส่งอีเมลยืนยันพร้อมลิงก์เข้าแต่ละโครงการแล้ว — โครงการที่รออนุมัติ ระบบแจ้งผลทางอีเมลอีกครั้ง</div>' : '') +
-      (who === 'staff' ? '<div class="note">เวลาบันทึกในฟอร์มของโครงการ ให้กรอก "รหัสสมาชิกโครงการ" = รหัสเจ้าหน้าที่ 7 หลักของท่าน</div>' : '') +
+      (who === 'staff' ? '<div class="note">ส่งข้อมูลในฟอร์มของแต่ละโครงการได้เลยด้วยรหัสเจ้าหน้าที่ 7 หลัก — รายการรอผู้ดูแลยืนยันครั้งเดียวก่อนนับยอด</div>' : '') +
       '<div class="row"><button class="btn pri" type="button" data-close>เสร็จสิ้น</button></div>');
     paintGrid(); paintBasket(); loadHomeQuiet();
   }
@@ -881,6 +941,55 @@ body{background:radial-gradient(900px 420px at 100% -10%,#e6f3ff 0%,transparent 
     }).catch(function (err) { $('dlgBody').querySelector('.empty').textContent = 'โหลดไม่สำเร็จ: ' + err.message; });
   }
 
+  /* ======================= ผู้ร่วมโครงการรายบุคคล (ชื่อ/รหัสปิดบางส่วนที่เซิร์ฟเวอร์) ======================= */
+  var PEOPLE_KEYS = { frytofly: 1, cartridge: 1, share: 1, calendar: 1, em: 1, compost: 1 };
+  var PPL = { key: '', d: null, view: 'people', q: '' };
+  function pTotals(t) { return (t || []).map(function (x) { return num(x.qty, 2) + ' ' + esc(x.unit); }).join(' · ') || '–'; }
+  function pDate(s) { if (!s) return '–'; var p = String(s).split('-'); return p.length === 3 ? Number(p[2]) + ' ' + TH_MON[Number(p[1]) - 1] + ' ' + String(Number(p[0]) + 543).slice(-2) : esc(s); }
+  function pWho(x) { return x.name ? esc(x.name) : '<small style="color:var(--ink-3)">' + (x.dept ? 'ในนามหน่วยงาน' : 'เจ้าหน้าที่') + '</small>'; }
+  function openPeople(key) {
+    var p = projBy(key); if (!p) return;
+    PPL.key = key; PPL.d = null; PPL.q = '';
+    openDlg('<h2 class="disp" id="dlgT">👥 ' + esc(p.label) + '</h2><p class="sub">ผู้ร่วมโครงการรายบุคคล · ชื่อและรหัสปิดบางส่วน</p><div class="empty">กำลังโหลด…</div>', true);
+    api({ api: 'portalPeople', project: key }).then(function (d) {
+      if (!d || !d.ok) throw new Error((d && d.error) || 'โหลดไม่สำเร็จ');
+      PPL.d = d; paintPeople();
+    }).catch(function (err) { var el = $('dlgBody').querySelector('.empty'); if (el) el.textContent = 'โหลดไม่สำเร็จ: ' + err.message; });
+  }
+  function paintPeople() {
+    var d = PPL.d, p = projBy(PPL.key), s = d.summary;
+    $('dlgBody').innerHTML = '<h2 class="disp" id="dlgT">👥 ' + esc(p ? p.label : d.label) + '</h2>' +
+      '<p class="sub">ผู้ร่วมโครงการรายบุคคล · อัปเดต ' + new Date(d.generatedAt).toLocaleString('th-TH', { dateStyle: 'medium', timeStyle: 'short' }) + '</p>' +
+      '<div class="mini"><div><b>' + num(s.people) + '</b><span>คน/หน่วยงานที่ร่วม</span></div><div><b>' + num(s.entries) + '</b><span>รายการยืนยันแล้ว</span></div>' +
+        '<div><b>' + num(s.pending) + '</b><span>รอผู้ดูแลยืนยัน</span></div>' + (s.totals.length ? '<div><b style="font-size:16px">' + pTotals(s.totals) + '</b><span>ยอดรวมที่ยืนยันแล้ว</span></div>' : '') + '</div>' +
+      '<div class="seg" role="group" style="margin:12px 0 8px"><button type="button" data-pv="people" aria-pressed="' + (PPL.view === 'people') + '">🏅 ยอดสะสมต่อคน</button><button type="button" data-pv="entries" aria-pressed="' + (PPL.view === 'entries') + '">🗓️ รายการล่าสุด</button></div>' +
+      '<label class="fld"><span class="sr">ค้นหา</span><input class="inp" id="pplQ" type="search" placeholder="ค้นหาชื่อ / หน่วยงาน" value="' + esc(PPL.q) + '"></label>' +
+      '<div class="tbl-wrap" id="pplT" style="max-height:52vh;overflow:auto"></div>' +
+      '<p class="meta" style="color:var(--ink-3);font-size:12.5px">🔒 ชื่อและรหัสเจ้าหน้าที่ปิดบางส่วนเพื่อคุ้มครองข้อมูลส่วนบุคคล (PDPA) · ยอดสะสมนับเฉพาะรายการที่ผู้ดูแลระบบยืนยันแล้ว' + (d.entriesTruncated ? ' · แสดง ' + d.entries.length + ' รายการล่าสุด' : '') + '</p>' +
+      '<div class="row"><a class="btn" href="' + appLink(PPL.key, '') + '">เปิดรายละเอียดในระบบ</a><button class="btn pri" type="button" data-close>ปิด</button></div>';
+    $('dlgBody').querySelectorAll('[data-pv]').forEach(function (b) { b.onclick = function () { PPL.view = b.dataset.pv; paintPeople(); }; });
+    $('pplQ').oninput = function () { PPL.q = this.value; paintPeopleTable(); };
+    paintPeopleTable();
+  }
+  function paintPeopleTable() {
+    var d = PPL.d, q = String(PPL.q || '').trim().toLowerCase();
+    var match = function (x) { return !q || [x.name, x.dept, x.code, x.detail].join(' ').toLowerCase().indexOf(q) !== -1; };
+    var wait = function (t) { return '<span class="st wait" style="position:static;display:inline-block;font-size:11px;padding:1px 8px">' + t + '</span>'; };
+    var html;
+    if (PPL.view === 'people') {
+      var L = d.people.filter(match);
+      html = L.length ? '<table><thead><tr><th>#</th><th>ชื่อ</th><th>รหัส</th><th>หน่วยงาน</th><th>ครั้ง</th><th>ยอดสะสม</th><th>ล่าสุด</th></tr></thead><tbody>' + L.map(function (x, i) {
+        return '<tr><td>' + (i + 1) + '</td><td>' + pWho(x) + '</td><td style="white-space:nowrap">' + (esc(x.code) || '–') + '</td><td>' + (esc(x.dept) || '–') + '</td><td>' + num(x.count) + (x.pendingCount ? ' ' + wait('รอ ' + x.pendingCount) : '') + '</td><td>' + pTotals(x.totals) + '</td><td style="white-space:nowrap">' + pDate(x.lastDate) + '</td></tr>';
+      }).join('') + '</tbody></table>' : '<div class="empty">' + (q ? 'ไม่พบชื่อที่ค้นหา' : 'ยังไม่มีผู้ร่วมโครงการ') + '</div>';
+    } else {
+      var E = d.entries.filter(match);
+      html = E.length ? '<table><thead><tr><th>วันที่</th><th>ชื่อ</th><th>รหัส</th><th>หน่วยงาน</th><th>รายการ</th><th>ปริมาณ</th><th>สถานะ</th></tr></thead><tbody>' + E.map(function (r) {
+        return '<tr><td style="white-space:nowrap">' + pDate(r.date) + '</td><td>' + pWho(r) + '</td><td style="white-space:nowrap">' + (esc(r.code) || '–') + '</td><td>' + (esc(r.dept) || '–') + '</td><td>' + (esc(r.detail) || '–') + '</td><td style="white-space:nowrap">' + (r.qty ? num(r.qty, 2) + ' ' + esc(r.unit) : '–') + '</td><td>' + (r.pending ? wait('รอยืนยัน') : '<span style="color:#047857;white-space:nowrap">✓ ยืนยันแล้ว</span>') + '</td></tr>';
+      }).join('') + '</tbody></table>' : '<div class="empty">' + (q ? 'ไม่พบรายการที่ค้นหา' : 'ยังไม่มีรายการ') + '</div>';
+    }
+    $('pplT').innerHTML = html;
+  }
+
   /* ======================= ตารางหน่วยงาน ======================= */
   function loadMatrix() {
     return api({ api: 'hubDepartments' }).then(function (r) { if (r && r.ok) { S.matrix = r; paintMatrix(); } }).catch(function () { $('mx').innerHTML = '<div class="empty">โหลดรายชื่อหน่วยงานไม่ได้</div>'; });
@@ -903,7 +1012,7 @@ body{background:radial-gradient(900px 420px at 100% -10%,#e6f3ff 0%,transparent 
     var back = dlg.classList.contains('hidden') ? null : $('dlgBody').innerHTML;
     var html = '<h2 class="disp" id="dlgT">ประกาศความเป็นส่วนตัว</h2><div style="font-size:14.5px;color:var(--ink-2)">' +
       '<p><b>' + esc(PRIV.CONTROLLER || 'โรงพยาบาล') + '</b> เป็นผู้ควบคุมข้อมูลส่วนบุคคล (เวอร์ชัน ' + esc(NOTICE_VER) + ')</p>' +
-      '<p style="margin-top:8px"><b>ข้อมูลที่เก็บ:</b> เจ้าหน้าที่ — รหัสเจ้าหน้าที่ ชื่อ-นามสกุล รหัสผ่าน (เข้ารหัสแบบย้อนกลับไม่ได้) · ประชาชน/บริษัท — ชื่อ ชื่อองค์กร เบอร์โทร อีเมล · โครงการที่สมัคร</p>' +
+      '<p style="margin-top:8px"><b>ข้อมูลที่เก็บ:</b> เจ้าหน้าที่ — รหัสเจ้าหน้าที่ ชื่อ-นามสกุล อีเมล (ส่งรหัสยืนยัน/เข้าสู่ระบบ/กู้รหัสผ่าน) รหัสผ่าน (เข้ารหัสแบบย้อนกลับไม่ได้) · ประชาชน/บริษัท — ชื่อ ชื่อองค์กร เบอร์โทร อีเมล · โครงการที่สมัคร</p>' +
       '<p style="margin-top:8px"><b>วัตถุประสงค์:</b> ยืนยันตัวตน ติดต่อเรื่องโครงการ แสดงสถานะการร่วมของท่าน และจัดทำสถิติภาพรวมที่ไม่ระบุตัวบุคคล</p>' +
       '<p style="margin-top:8px"><b>การเปิดเผย:</b> หน้าเว็บแสดงเฉพาะตัวเลขรวมและชื่อหน่วยงาน ข้อมูลของท่านแสดงแบบปกปิดบางส่วน เฉพาะผู้ดูแลที่ได้รับสิทธิ์เห็นข้อมูลเต็ม และทุกการเข้าถึงถูกบันทึก</p>' +
       '<p style="margin-top:8px"><b>สิทธิของท่าน:</b> ขอเข้าถึง แก้ไข ลบ หรือถอนความยินยอมได้ — ประชาชน/บริษัทกด "ลบข้อมูลของฉัน" ในเมนู "การร่วมของฉัน" · ติดต่อ ' + esc(PRIV.CONTACT || '') + '</p></div>' +
@@ -1066,13 +1175,32 @@ body{background:radial-gradient(900px 420px at 100% -10%,#e6f3ff 0%,transparent 
       get: function (p) {
         if (p.api === 'hubHome') return home(p.basis, p.year);
         if (p.api === 'hubProject') return project(p.key, p.basis, p.year);
+        if (p.api === 'portalPeople') {   // ตัวอย่าง: ปิดชื่อ/รหัสบางส่วนแบบเดียวกับเซิร์ฟเวอร์
+          var u = { frytofly: 'แกลลอน', cartridge: 'ตลับ', share: 'รายการ', calendar: 'เล่ม', em: 'ลิตร', compost: 'กก.' }[p.project] || 'หน่วย';
+          var ppl = [['นายสมชาย ร•••', '•••••67', 'งานสิ่งแวดล้อม', 6, 14, 1], ['นางสาวมาลี ใจ•••', '•••••12', 'หอผู้ป่วยใน 3', 4, 9, 0], ['นางวิไล ส•••', '•••••05', 'งานเภสัชกรรม', 2, 5, 2], ['', '', 'คลินิกเวชปฏิบัติ', 1, 3, 0]];
+          var ent = [];
+          ppl.forEach(function (x, i) { for (var j = 0; j < x[3] + x[5]; j++) ent.push({ date: '2026-' + String(11 - (j % 3)).padStart(2, '0') + '-' + String(28 - i * 3 - j).padStart(2, '0'), name: x[0], code: x[1], dept: x[2], qty: 1 + ((i + j) % 3), unit: u, detail: 'ส่งเข้าโครงการ', pending: j >= x[3] }); });
+          ent.sort(function (a, b) { return a.date < b.date ? 1 : -1; });
+          return { ok: true, key: p.project, label: p.project, generatedAt: new Date().toISOString(), masked: true,
+            summary: { people: 4, entries: 13, pending: 3, totals: [{ unit: u, qty: 31 }] },
+            people: ppl.map(function (x) { return { name: x[0], code: x[1], dept: x[2], count: x[3], pendingCount: x[5], totals: [{ unit: u, qty: x[4] }], lastDate: '2026-11-2' + x[3] }; }),
+            entries: ent, entriesTruncated: false };
+        }
         if (p.api === 'hubDepartments') return { ok: true, projects: cat.filter(function (c) { return c.audiences.dept; }), departments: depts.map(function (d) { return { name: d[0], projects: d[1] }; }), names: depts.map(function (d) { return d[0]; }).concat(['งานเภสัชกรรม', 'งานรังสีวิทยา']) };
         if (p.api === 'hubAdminDepts') return { ok: true, departments: [{ id: 'D1', name: 'งานสิ่งแวดล้อม (ตัวอย่าง · PIN 123456)' }] };
         return err('unknown');
       },
       post: function (b) {
         var a = b.action;
-        if (a === 'portalLogin' || a === 'portalSignup') { if (!/^\d{7}$/.test(b.code)) return err('รหัสเจ้าหน้าที่ต้องเป็นตัวเลข 7 หลัก'); sess = { code: b.code, name: b.name || 'สมชาย ใจดี', status: a === 'portalSignup' ? 'pending' : 'approved' }; return { ok: true, token: 'demo', user: { codeMasked: '•••••' + b.code.slice(-2), nameMasked: (sess.name.split(' ')[0]) + ' ' + (sess.name.split(' ')[1] || '').charAt(0) + '•••', firstName: sess.name.split(' ')[0], status: sess.status } };
+        // โหมดตัวอย่าง: รหัสยืนยันจากอีเมลคือ 123456 เสมอ · อีเมลที่ลงท้าย redcross.or.th = อีเมลองค์กร (อนุมัติทันที)
+        var demoOrg = function (e) { return /@([\w-]+\.)*redcross\.or\.th$/i.test(String(e || '')); };
+        var demoMask = function (e) { e = String(e || ''); var i = e.indexOf('@'); return i < 1 ? '' : e.charAt(0) + '•••' + e.slice(i); };
+        if (a === 'portalSignupStart') { if (!/^\d{7}$/.test(b.code)) return err('รหัสเจ้าหน้าที่ต้องเป็นตัวเลข 7 หลัก'); if (b.code === '1111111') return { ok: false, code: 'HAS_ACCOUNT', error: 'รหัสนี้มีบัญชีแล้ว — กด "ลืมรหัสผ่าน" เพื่อรับรหัสยืนยันทางอีเมลแล้วตั้งรหัสผ่านใหม่ได้ทันที (ตัวอย่าง)' }; return { ok: true, sent: true, emailMasked: demoMask(b.email), orgEmail: demoOrg(b.email), resendIn: 30, ttl: 600 }; }
+        if (a === 'portalResetStart') return { ok: true, sent: true, resendIn: 30, message: 'ตัวอย่าง: ถ้ามีบัญชีที่ผูกอีเมลไว้ ระบบส่งรหัสยืนยันไปแล้ว (รหัสตัวอย่าง 123456)' };
+        if ((a === 'portalSignup' || a === 'portalResetPassword') && b.otp !== '123456') return { ok: false, code: 'BAD_OTP', error: 'รหัสยืนยันไม่ถูกต้อง (โหมดตัวอย่างใช้ 123456)' };
+        if (a === 'portalResetPassword') { b.code = /^\d{7}$/.test(b.id) ? b.id : '1111111'; a = 'portalLogin'; }
+        if (a === 'portalLogin' && !/^\d{7}$/.test(b.code) && /@/.test(b.code)) b.code = '1111111';
+        if (a === 'portalLogin' || a === 'portalSignup') { if (!/^\d{7}$/.test(b.code)) return err('รหัสเจ้าหน้าที่ต้องเป็นตัวเลข 7 หลัก'); sess = { code: b.code, name: b.name || 'สมชาย ใจดี', status: a === 'portalSignup' && !demoOrg(b.email) ? 'pending' : 'approved' }; return { ok: true, autoApproved: sess.status === 'approved', token: 'demo', user: { codeMasked: '•••••' + b.code.slice(-2), nameMasked: (sess.name.split(' ')[0]) + ' ' + (sess.name.split(' ')[1] || '').charAt(0) + '•••', firstName: sess.name.split(' ')[0], status: sess.status } };
         }
         if (a === 'hubStaffStatus') return sess ? { ok: true, user: { codeMasked: '•••••' + sess.code.slice(-2), nameMasked: sess.name.split(' ')[0] + ' •••', firstName: sess.name.split(' ')[0], status: sess.status }, joins: joins.staff, deptRequests: joins.dept, projects: [{ key: 'frytofly', label: 'ทอดไม่ทิ้ง', count: 4, amount: 12.5, unit: 'แกลลอน', lastDate: '2026-11-02' }] } : err('กรุณาเข้าสู่ระบบใหม่อีกครั้ง', 'AUTH');
         if (a === 'hubJoinStaff') { var e1 = okKeys(b.projectKeys, 'staff'); if (e1) return e1; var r1 = {}; b.projectKeys.forEach(function (k) { var st = catOf(k).autoApprove ? 'approved' : 'pending'; joins.staff[k] = joins.staff[k] === 'approved' ? 'approved' : st; r1[k] = joins.staff[k]; if (st === 'pending') pend.push({ t: 'staff', k: k }); }); return { ok: true, result: r1, joins: joins.staff, accountPending: sess && sess.status === 'pending' }; }

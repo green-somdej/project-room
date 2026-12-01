@@ -225,6 +225,10 @@ body.focus .exit-focus{display:inline-flex}
 .consent input{width:20px;height:20px;margin-top:2px;flex:none;accent-color:#10b981}
 .consent a,.linkbtn{color:#047857;font-weight:700;text-decoration:underline;cursor:pointer;background:none;border:0;padding:0;font:inherit}
 .gnote{margin-top:12px;padding:10px 14px;border-radius:12px;background:#fef3c7;color:#92400e;font-size:.84rem;line-height:1.5}
+.gsent{margin-top:12px;padding:10px 14px;border-radius:12px;background:#d1fae5;color:#065f46;font-size:.86rem;line-height:1.5}
+.gsub{margin:10px 0 0;font-size:.84rem;color:var(--ink-3);text-align:center}
+.gsub .linkbtn:disabled{opacity:.5;cursor:default;text-decoration:none}
+#gCode.is-email{letter-spacing:normal;font-weight:600}
 .pendbar{margin:0 0 16px;padding:12px 16px;border-radius:16px;background:#fef3c7;color:#92400e;font-weight:600;font-size:.92rem;line-height:1.5;border:1px solid #fcd34d}
 .dlg{position:fixed;inset:0;z-index:95;display:grid;place-items:center;padding:20px;overflow:auto;background:rgba(2,20,16,.72);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
 .dbox{width:min(560px,100%);max-height:88vh;overflow:auto;background:var(--card);border-radius:22px;padding:26px 26px 22px;box-shadow:0 30px 80px rgba(0,0,0,.45)}
@@ -506,20 +510,33 @@ body{font-size:16px}
       <button type="button" role="tab" id="tabSignup" aria-selected="false">ใช้งานครั้งแรก</button>
     </div>
     <p class="lead" id="gLead">กรอกรหัสเจ้าหน้าที่และรหัสผ่าน เพื่อดูว่าท่านร่วมโครงการอะไรบ้าง</p>
-    <label for="gCode">รหัสเจ้าหน้าที่ (7 หลัก)</label>
-    <div class="field has-eye"><span class="fi">#</span><input id="gCode" name="staffcode" type="password" inputmode="numeric" maxlength="7" placeholder="ตัวเลข 7 หลัก" autocomplete="off" required><button type="button" class="eye" id="gEye" aria-label="แสดง/ซ่อนรหัสเจ้าหน้าที่" title="แสดง/ซ่อนรหัส">👁</button></div>
+    <label for="gCode" id="gCodeLabel">รหัสเจ้าหน้าที่ 7 หลัก หรืออีเมล</label>
+    <div class="field has-eye"><span class="fi">#</span><input id="gCode" name="staffcode" type="password" maxlength="120" placeholder="ตัวเลข 7 หลัก หรืออีเมล" autocomplete="off" required><button type="button" class="eye" id="gEye" aria-label="แสดง/ซ่อนรหัสเจ้าหน้าที่" title="แสดง/ซ่อนรหัส">👁</button></div>
     <div class="digits" id="digits"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
     <div id="gNameRow" class="hidden">
       <label for="gName">ชื่อ - นามสกุล</label>
       <div class="field"><span class="fi">👤</span><input id="gName" name="name" maxlength="100" placeholder="เช่น สมชาย ใจดี" autocomplete="off"></div>
     </div>
-    <label for="gPw" id="gPwLabel">รหัสผ่าน</label>
-    <div class="field has-eye"><span class="fi">🔒</span><input id="gPw" name="password" type="password" maxlength="100" placeholder="อย่างน้อย 8 ตัวอักษร" autocomplete="current-password" required><button type="button" class="eye" id="gEye2" aria-label="แสดง/ซ่อนรหัสผ่าน" title="แสดง/ซ่อนรหัสผ่าน">👁</button></div>
+    <div id="gEmailRow" class="hidden">
+      <label for="gEmail">อีเมล <small style="font-weight:500">(ระบบส่งรหัสยืนยัน 6 หลักไปที่อีเมลนี้)</small></label>
+      <div class="field"><span class="fi">📧</span><input id="gEmail" name="email" type="email" maxlength="120" placeholder="name@redcross.or.th" autocomplete="email"></div>
+    </div>
+    <div id="gOtpRow" class="hidden">
+      <div class="gsent" id="gOtpSent"></div>
+      <label for="gOtp">รหัสยืนยัน 6 หลักจากอีเมล</label>
+      <div class="field"><span class="fi">✉️</span><input id="gOtp" name="otp" inputmode="numeric" maxlength="6" placeholder="••••••" autocomplete="one-time-code"></div>
+      <p class="gsub"><button type="button" class="linkbtn" id="gResend">ส่งรหัสอีกครั้ง</button> · <button type="button" class="linkbtn" id="gBack">แก้ไขข้อมูล</button></p>
+    </div>
+    <div id="gPwRow">
+      <label for="gPw" id="gPwLabel">รหัสผ่าน</label>
+      <div class="field has-eye"><span class="fi">🔒</span><input id="gPw" name="password" type="password" maxlength="100" placeholder="อย่างน้อย 8 ตัวอักษร" autocomplete="current-password"><button type="button" class="eye" id="gEye2" aria-label="แสดง/ซ่อนรหัสผ่าน" title="แสดง/ซ่อนรหัสผ่าน">👁</button></div>
+    </div>
     <label class="consent hidden" id="gConsentRow"><input type="checkbox" id="gConsent"><span>ข้าพเจ้าได้อ่านและรับทราบ <button type="button" class="linkbtn" data-notice>ประกาศความเป็นส่วนตัว</button> และยินยอมให้โรงพยาบาลเก็บ ใช้ ข้อมูลตามที่ระบุ</span></label>
-    <div class="gnote hidden" id="gNote">⏳ บัญชีใหม่ใช้งานได้ต่อเนื่อง 2 ชั่วโมงแรก จากนั้น<b>ผู้ดูแลระบบต้องตรวจสอบว่าเป็นเจ้าหน้าที่</b>และอนุมัติก่อน จึงจะเข้าสู่ระบบครั้งถัดไปได้ (ระบบแจ้งผู้ดูแลให้อัตโนมัติ)</div>
+    <div class="gnote hidden" id="gNote">📧 <b>อีเมลองค์กร</b> ยืนยันแล้วใช้งานได้ทันที · อีเมลอื่นใช้งานได้ 2 ชั่วโมงแรก แล้วรอผู้ดูแลระบบตรวจสอบว่าเป็นเจ้าหน้าที่ (ระบบแจ้งผู้ดูแลให้อัตโนมัติ)</div>
     <label class="remember"><input type="checkbox" id="gRemember" checked> จดจำบนอุปกรณ์นี้ (เก็บเฉพาะรหัสเข้าใช้ ไม่เก็บรหัสพนักงานและชื่อ)</label>
     <div class="gerr hidden" id="gErr" role="alert"></div>
     <button class="btn pri" id="gBtn" type="submit">เข้าสู่ระบบ →</button>
+    <p class="gsub" id="gForgotRow"><button type="button" class="linkbtn" id="gForgot">ลืมรหัสผ่าน?</button> รับรหัสยืนยันทางอีเมลแล้วตั้งรหัสใหม่ได้ทันที</p>
     <p class="privacy">ระบบแสดงรหัสและชื่อของท่านแบบปกปิดบางส่วนเสมอ · สมาชิกใหม่ต้องได้รับอนุมัติจากผู้ดูแลระบบ<br><button type="button" class="linkbtn" data-notice>อ่านประกาศความเป็นส่วนตัว (PDPA)</button> · <button type="button" class="linkbtn" id="gSkip">ดูโครงการก่อน (ไม่ต้องเข้าสู่ระบบ)</button></p>
   </form>
 </div>
@@ -539,6 +556,16 @@ body{font-size:16px}
     <h2 class="disp" id="acTitle">บัญชีของฉัน</h2>
     <div class="who"><span class="avatar" id="acAv">?</span><div><b id="acCode"></b><span id="acName"></span><br><span class="stt" id="acStatus"></span></div></div>
     <p>ระบบแสดงรหัสและชื่อแบบปกปิดบางส่วนเพื่อความเป็นส่วนตัว และไม่เก็บรหัสพนักงาน/ชื่อเต็มไว้ในเครื่องนี้</p>
+    <p id="acEmailLine" class="hidden"></p>
+    <div id="acEmailBox" class="hidden">
+      <h3>📧 ผูกอีเมลกับบัญชี</h3>
+      <p>ใช้เข้าสู่ระบบแทนรหัสเจ้าหน้าที่ได้ และรับรหัสยืนยันเมื่อลืมรหัสผ่าน (อีเมลองค์กร: บัญชีที่รออนุมัติจะได้รับอนุมัติทันที)</p>
+      <div class="field"><span class="fi">📧</span><input id="acEmail" type="email" maxlength="120" autocomplete="email" placeholder="name@redcross.or.th"></div>
+      <div class="field hidden" id="acOtpWrap" style="margin-top:8px"><span class="fi">✉️</span><input id="acOtp" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="รหัสยืนยัน 6 หลักจากอีเมล"></div>
+      <div class="gsent hidden" id="acEOk"></div>
+      <div class="gerr hidden" id="acEErr"></div>
+      <div class="row"><button class="btn pri" id="acEGo" type="button">ส่งรหัสยืนยัน</button></div>
+    </div>
     <div id="acDelBox" class="hidden">
       <h3>ลบบัญชีและข้อมูลของฉัน</h3>
       <p>ลบบัญชีและประวัติการเข้าใช้หน้าเว็บของท่าน (ข้อมูลการร่วมกิจกรรมในแต่ละโครงการเป็นบันทึกของโครงการ ขอลบ/ปกปิดได้ที่ผู้ดูแลข้อมูลส่วนบุคคล) ยืนยันด้วยรหัสผ่าน</p>
@@ -645,37 +672,96 @@ body{font-size:16px}
   var introPromise = Promise.resolve();   // ตัดอินโทรออก (v1.12) — เข้าหน้าได้ทันที
 
   /* ---------------- staff gate ---------------- */
-  var gate = $('gate'), gCode = $('gCode'), gName = $('gName'), gPw = $('gPw'), mode = 'login', busy = false;
+  /*
+   * 3 โหมด: login (รหัส 7 หลักหรืออีเมล + รหัสผ่าน) · signup (รหัส+ชื่อ+อีเมล → รหัสยืนยันทางอีเมล → ตั้งรหัสผ่าน)
+   *         reset (ลืมรหัสผ่าน: รหัสหรืออีเมล → รหัสยืนยัน → ตั้งรหัสผ่านใหม่) — signup/reset มี 2 ขั้น (step 1 ขอรหัส, step 2 ยืนยัน)
+   */
+  var gate = $('gate'), gCode = $('gCode'), gName = $('gName'), gPw = $('gPw'), gEmail = $('gEmail'), gOtp = $('gOtp');
+  var mode = 'login', step = 1, busy = false, resendTimer = null;
+  var EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
   function paintDigits() {
-    gCode.value = gCode.value.replace(/\D/g, '').slice(0, 7);
-    var n = gCode.value.length;
+    var v = gCode.value.trim();
+    if (mode === 'signup' || /^\d*$/.test(v)) { gCode.value = v.replace(/\D/g, '').slice(0, 7); v = gCode.value; }
+    var digitsOnly = /^\d*$/.test(v);
+    $('digits').style.visibility = digitsOnly ? '' : 'hidden';
+    gCode.classList.toggle('is-email', !digitsOnly);
+    gCode.setAttribute('inputmode', mode === 'signup' ? 'numeric' : 'text');
+    var n = digitsOnly ? v.length : 0;
     $('digits').querySelectorAll('i').forEach(function (d, i) { d.classList.toggle('on', i < n); });
   }
-  gCode.addEventListener('input', function () { paintDigits(); if (gCode.value.length === 7) (mode === 'signup' ? gName : gPw).focus(); });
-  function setMode(m) {
-    mode = m; var su = m === 'signup';
+  gCode.addEventListener('input', function () {
+    paintDigits();
+    if (/^\d{7}$/.test(gCode.value)) { if (mode === 'signup') gName.focus(); else if (mode === 'login') gPw.focus(); }
+  });
+  gOtp.addEventListener('input', function () { gOtp.value = gOtp.value.replace(/\D/g, '').slice(0, 6); if (gOtp.value.length === 6) gPw.focus(); });
+  function show(id, on) { $(id).classList.toggle('hidden', !on); }
+  function paintGate() {
+    var su = mode === 'signup', rs = mode === 'reset', lg = mode === 'login', s2 = !lg && step === 2;
     $('tabLogin').classList.toggle('on', !su); $('tabSignup').classList.toggle('on', su);
     $('tabLogin').setAttribute('aria-selected', String(!su)); $('tabSignup').setAttribute('aria-selected', String(su));
-    $('gNameRow').classList.toggle('hidden', !su); $('gConsentRow').classList.toggle('hidden', !su); $('gNote').classList.toggle('hidden', !su);
-    $('gTitle').textContent = su ? 'ใช้งานครั้งแรก' : 'เข้าสู่ระบบ';
-    $('gLead').textContent = su ? 'ใช้รหัสเจ้าหน้าที่ 7 หลักและชื่อ-นามสกุลของท่านเอง แล้วตั้งรหัสผ่านอย่างน้อย 8 ตัวอักษร'
-      : 'กรอกรหัสเจ้าหน้าที่และรหัสผ่าน เพื่อดูว่าท่านร่วมโครงการอะไรบ้าง';
-    gPw.setAttribute('autocomplete', su ? 'new-password' : 'current-password');
-    $('gBtn').textContent = su ? 'สมัครและเข้าใช้งาน →' : 'เข้าสู่ระบบ →';
+    $('gCodeLabel').textContent = su ? 'รหัสเจ้าหน้าที่ (7 หลัก)' : 'รหัสเจ้าหน้าที่ 7 หลัก หรืออีเมล';
+    gCode.placeholder = su ? 'ตัวเลข 7 หลัก' : 'ตัวเลข 7 หลัก หรืออีเมล';
+    gCode.readOnly = s2; gName.readOnly = s2; gEmail.readOnly = s2;
+    show('gNameRow', su); show('gEmailRow', su); show('gConsentRow', su && !s2); show('gNote', su);
+    show('gOtpRow', s2); show('gPwRow', lg || s2); show('gForgotRow', lg);
+    $('gPwLabel').textContent = lg ? 'รหัสผ่าน' : 'ตั้งรหัสผ่าน' + (rs ? 'ใหม่' : '') + ' (อย่างน้อย 8 ตัวอักษร)';
+    gPw.setAttribute('autocomplete', lg ? 'current-password' : 'new-password');
+    $('gTitle').textContent = su ? 'ใช้งานครั้งแรก' : (rs ? 'ลืมรหัสผ่าน' : 'เข้าสู่ระบบ');
+    $('gLead').textContent = su ? (s2 ? 'กรอกรหัสยืนยันจากอีเมล แล้วตั้งรหัสผ่าน — เข้าใช้งานได้ทันที' : 'กรอกรหัสเจ้าหน้าที่ 7 หลัก ชื่อ-นามสกุล และอีเมล ระบบจะส่งรหัสยืนยันไปที่อีเมล')
+      : rs ? (s2 ? 'กรอกรหัสยืนยันจากอีเมล แล้วตั้งรหัสผ่านใหม่' : 'กรอกรหัสเจ้าหน้าที่หรืออีเมลที่ผูกกับบัญชี ระบบจะส่งรหัสยืนยันไปที่อีเมล')
+      : 'กรอกรหัสเจ้าหน้าที่ (หรืออีเมล) และรหัสผ่าน เพื่อดูว่าท่านร่วมโครงการอะไรบ้าง';
+    $('gBtn').textContent = lg ? 'เข้าสู่ระบบ →' : !s2 ? '📧 ส่งรหัสยืนยันทางอีเมล →' : su ? 'ยืนยันและเข้าใช้งาน →' : 'ตั้งรหัสผ่านใหม่และเข้าสู่ระบบ →';
+    paintDigits();
+  }
+  function setMode(m, keep) {
+    mode = m; step = 1; clearInterval(resendTimer);
+    if (!keep) { gOtp.value = ''; gPw.value = ''; }
     $('gErr').classList.add('hidden');
+    paintGate();
   }
   $('tabLogin').onclick = function () { setMode('login'); };
   $('tabSignup').onclick = function () { setMode('signup'); };
+  $('gForgot').onclick = function () { setMode('reset', true); gCode.focus(); };
+  $('gBack').onclick = function () { step = 1; clearInterval(resendTimer); gOtp.value = ''; $('gErr').classList.add('hidden'); paintGate(); };
   function eye(btn, input) { btn.onclick = function () { input.type = input.type === 'password' ? 'text' : 'password'; }; }
   eye($('gEye'), gCode); eye($('gEye2'), gPw);
   function openGate(m, hint) {
-    gCode.value = ''; gName.value = ''; gPw.value = ''; gCode.type = 'password'; gPw.type = 'password'; $('gConsent').checked = false;
-    setMode(m === 'signup' ? 'signup' : 'login'); paintDigits(); gate.classList.remove('hidden');
+    gCode.value = ''; gName.value = ''; gPw.value = ''; gEmail.value = ''; gOtp.value = ''; gCode.type = 'password'; gPw.type = 'password'; $('gConsent').checked = false;
+    setMode(m === 'signup' ? 'signup' : 'login'); gate.classList.remove('hidden');
     if (hint) $('gLead').textContent = hint;
     setTimeout(function () { gCode.focus(); }, 80);
   }
   function gateError(m) { $('gErr').textContent = m; $('gErr').classList.remove('hidden'); }
   function setBusy(b) { busy = b; $('gBtn').disabled = b; }
+  /* ขั้นที่ 2: แสดงว่าส่งรหัสไปที่ไหน + นับถอยหลังปุ่ม "ส่งรหัสอีกครั้ง" */
+  function goStep2(r) {
+    step = 2; paintGate();
+    $('gOtpSent').innerHTML = r.emailMasked ? '✉️ ส่งรหัสยืนยันไปที่ <b>' + esc(r.emailMasked) + '</b> แล้ว (ใช้ได้ 10 นาที · ไม่พบให้ดูในกล่องจดหมายขยะ/Junk)' +
+      (mode === 'signup' ? (r.orgEmail ? '<br>✅ อีเมลองค์กร — ยืนยันแล้วใช้งานได้ทันที' : '<br>⏳ อีเมลนี้ไม่ใช่อีเมลองค์กร — หลังยืนยันใช้งานได้ 2 ชั่วโมง แล้วรอผู้ดูแลอนุมัติ') : '')
+      : '✉️ ' + esc(r.message || 'ส่งรหัสยืนยันแล้ว');
+    var left = Number(r.resendIn) || 60, b = $('gResend');
+    clearInterval(resendTimer); b.disabled = true;
+    var tick = function () { b.textContent = left > 0 ? 'ส่งรหัสอีกครั้ง (' + left + ')' : 'ส่งรหัสอีกครั้ง'; b.disabled = left > 0; left--; if (left < 0) clearInterval(resendTimer); };
+    tick(); resendTimer = setInterval(tick, 1000);
+    setTimeout(function () { gOtp.focus(); }, 60);
+  }
+  function requestOtp() {
+    var code = gCode.value.trim();
+    var body = mode === 'signup'
+      ? { action: 'portalSignupStart', code: code, name: gName.value.replace(/\s+/g, ' ').trim(), email: gEmail.value.trim(), ack: true, noticeVersion: NOTICE_VER }
+      : { action: 'portalResetStart', id: code };
+    setBusy(true); $('gResend').disabled = true;
+    return post(body).then(function (r) {
+      setBusy(false);
+      if (r && r.ok) { $('gErr').classList.add('hidden'); goStep2(r); return; }
+      if (r && r.code === 'HAS_ACCOUNT' && mode === 'signup') {   // มีบัญชีแล้ว → พาไปตั้งรหัสผ่านใหม่ทางอีเมลเลย
+        setMode('reset', true); gateError(r.error); return;
+      }
+      $('gResend').disabled = false;
+      gateError((r && r.error) || 'ส่งรหัสยืนยันไม่สำเร็จ กรุณาลองใหม่');
+    }).catch(function () { setBusy(false); $('gResend').disabled = false; gateError(HAS_APP ? 'เชื่อมต่อระบบไม่ได้ กรุณาลองใหม่' : 'ยังไม่ได้เชื่อมต่อระบบ'); });
+  }
+  $('gResend').onclick = function () { if (!busy) requestOtp(); };
 
   /* เก็บเฉพาะ token + ข้อความที่ปกปิดบางส่วน (ไม่เก็บรหัสพนักงานและชื่อเต็มในเครื่อง) */
   function saveSession(token, u, remember) {
@@ -711,23 +797,35 @@ body{font-size:16px}
   $('gForm').addEventListener('submit', function (e) {
     e.preventDefault();
     if (busy) return;
-    var su = mode === 'signup', code = gCode.value.trim(), pw = gPw.value, name = gName.value.replace(/\s+/g, ' ').trim();
-    if (!/^\d{7}$/.test(code)) { gateError('รหัสเจ้าหน้าที่ต้องเป็นตัวเลข 7 หลัก'); gCode.focus(); return; }
+    var su = mode === 'signup', rs = mode === 'reset', code = gCode.value.trim(), pw = gPw.value, name = gName.value.replace(/\s+/g, ' ').trim(), email = gEmail.value.trim();
+    var isId = /^\d{7}$/.test(code) || (!su && EMAIL_RE.test(code));
+    if (!isId) { gateError(su ? 'รหัสเจ้าหน้าที่ต้องเป็นตัวเลข 7 หลัก' : 'กรอกรหัสเจ้าหน้าที่ 7 หลัก หรืออีเมล'); gCode.focus(); return; }
     if (su && (name.length < 3 || !/\s/.test(name))) { gateError('กรุณากรอกทั้งชื่อและนามสกุล'); gName.focus(); return; }
-    if (su && pw.length < 8) { gateError('รหัสผ่านต้องมีอย่างน้อย 8 ตัวอักษร'); gPw.focus(); return; }
-    if (!su && !pw) { gateError('กรุณากรอกรหัสผ่าน'); gPw.focus(); return; }
-    if (su && !$('gConsent').checked) { gateError('กรุณาติ๊กรับทราบประกาศความเป็นส่วนตัวก่อน'); return; }
-    $('gErr').classList.add('hidden'); setBusy(true);
-    var body = su ? { action: 'portalSignup', code: code, name: name, password: pw, ack: true, noticeVersion: NOTICE_VER }
+    if (su && !EMAIL_RE.test(email)) { gateError('กรุณากรอกอีเมลให้ถูกต้อง — ระบบส่งรหัสยืนยันไปที่อีเมลนี้'); gEmail.focus(); return; }
+    if (su && step === 1 && !$('gConsent').checked) { gateError('กรุณาติ๊กรับทราบประกาศความเป็นส่วนตัวก่อน'); return; }
+    $('gErr').classList.add('hidden');
+    if ((su || rs) && step === 1) { requestOtp(); return; }   // ขั้นที่ 1: ขอรหัสยืนยันทางอีเมล
+    if ((su || rs) && !/^\d{6}$/.test(gOtp.value)) { gateError('กรุณากรอกรหัสยืนยัน 6 หลักจากอีเมล'); gOtp.focus(); return; }
+    if (!su && !rs && !pw) { gateError('กรุณากรอกรหัสผ่าน'); gPw.focus(); return; }
+    if ((su || rs) && pw.length < 8) { gateError('รหัสผ่านต้องมีอย่างน้อย 8 ตัวอักษร'); gPw.focus(); return; }
+    setBusy(true);
+    var body = su ? { action: 'portalSignup', code: code, name: name, email: email, otp: gOtp.value, password: pw, ack: true, noticeVersion: NOTICE_VER }
+             : rs ? { action: 'portalResetPassword', id: code, otp: gOtp.value, newPassword: pw, noticeVersion: NOTICE_VER }
                   : { action: 'portalLogin', code: code, password: pw, noticeVersion: NOTICE_VER };
     post(body).then(function (r) {
       setBusy(false);
-      if (!r || !r.ok) { gateError((r && r.error) || 'เกิดข้อผิดพลาด กรุณาลองใหม่'); return; }
-      gCode.value = ''; gPw.value = ''; gName.value = ''; paintDigits();   // ล้างค่าที่กรอกทันที
+      if (!r || !r.ok) {
+        if (r && r.code === 'OTP_EXPIRED') gOtp.value = '';
+        gateError((r && r.error) || 'เกิดข้อผิดพลาด กรุณาลองใหม่'); return;
+      }
+      clearInterval(resendTimer);
+      gCode.value = ''; gPw.value = ''; gName.value = ''; gEmail.value = ''; gOtp.value = ''; paintDigits();   // ล้างค่าที่กรอกทันที
       try { sessionStorage.removeItem('ecoLogged'); } catch (x) {}
       saveSession(r.token, r.user, $('gRemember').checked);
       gate.classList.add('hidden');
       applyUser(); checkin();
+      if (su) toast(r.autoApproved ? '✅ ยืนยันอีเมลแล้ว — บัญชีพร้อมใช้งาน' : '✅ ยืนยันอีเมลแล้ว — ใช้งานได้ทันที (รอผู้ดูแลอนุมัติภายหลัง)');
+      else if (rs) toast('✅ ตั้งรหัสผ่านใหม่เรียบร้อย');
     }).catch(function () { setBusy(false); gateError(HAS_APP ? 'เชื่อมต่อระบบไม่ได้ กรุณาลองใหม่' : 'ยังไม่ได้เชื่อมต่อระบบ'); });
   });
   $('userBtn').onclick = openAcct;
@@ -753,7 +851,7 @@ body{font-size:16px}
   function buildNotice() {
     var P = PRIV, c = esc(P.CONTROLLER || ''), t = esc(P.CONTACT || ''), y = esc(P.RETENTION_YEARS || 3);
     return '<p><b>' + c + '</b> เป็นผู้ควบคุมข้อมูลส่วนบุคคล สำหรับหน้าเว็บ "' + esc(CFG.APP_NAME || '') + '" (เวอร์ชันประกาศ ' + esc(NOTICE_VER) + ')</p>' +
-      '<h3>ข้อมูลที่เก็บ</h3><ul><li>รหัสเจ้าหน้าที่ 7 หลัก และชื่อ-นามสกุล</li><li>รหัสผ่าน (เก็บเป็นค่าเข้ารหัสที่ย้อนกลับไม่ได้ ไม่เก็บรหัสผ่านจริง)</li><li>วันเวลา หน้าที่เปิด และประเภทอุปกรณ์ (มือถือ/คอมพิวเตอร์) ที่เข้าใช้งาน</li><li>ข้อมูลที่ท่านกรอกเองในแต่ละโครงการ เช่น จำนวนที่ร่วม เบอร์โทร</li></ul>' +
+      '<h3>ข้อมูลที่เก็บ</h3><ul><li>รหัสเจ้าหน้าที่ 7 หลัก และชื่อ-นามสกุล</li><li>อีเมล (ใช้ส่งรหัสยืนยัน เข้าสู่ระบบ และตั้งรหัสผ่านใหม่เมื่อลืม — อีเมลองค์กรใช้ยืนยันความเป็นเจ้าหน้าที่)</li><li>รหัสผ่าน (เก็บเป็นค่าเข้ารหัสที่ย้อนกลับไม่ได้ ไม่เก็บรหัสผ่านจริง)</li><li>วันเวลา หน้าที่เปิด และประเภทอุปกรณ์ (มือถือ/คอมพิวเตอร์) ที่เข้าใช้งาน</li><li>ข้อมูลที่ท่านกรอกเองในแต่ละโครงการ เช่น จำนวนที่ร่วม เบอร์โทร</li></ul>' +
       '<h3>วัตถุประสงค์</h3><ul><li>ยืนยันว่าท่านเป็นเจ้าหน้าที่ของโรงพยาบาล (ผู้ดูแลระบบตรวจสอบก่อนอนุมัติบัญชี)</li><li>แสดงประวัติและสรุปการร่วมโครงการของท่าน</li><li>จัดทำสถิติภาพรวมที่ไม่ระบุตัวบุคคล และรักษาความปลอดภัยของระบบ</li></ul>' +
       '<h3>การเปิดเผยและการปกปิด</h3><ul><li>หน้าเว็บแสดงรหัสและชื่อของท่านแบบปกปิดบางส่วนเสมอ และไม่เก็บรหัสพนักงานหรือชื่อเต็มไว้ในเครื่องของท่าน</li><li>ตารางอันดับสาธารณะแสดงชื่อ/รหัสแบบปกปิดบางส่วน และไม่แสดงเบอร์โทร</li><li>เฉพาะผู้ดูแลระบบที่ได้รับสิทธิ์เห็นข้อมูลเต็มเพื่อตรวจสอบ และทุกการเข้าถึงถูกบันทึก ไม่เปิดเผยแก่บุคคลภายนอก</li></ul>' +
       '<h3>ระยะเวลาเก็บ</h3><ul><li>ประวัติการเข้าใช้หน้าเว็บ 1 ปี · บัญชีที่ไม่เข้าใช้งานเกิน 3 ปีจะถูกลบ</li><li>บันทึกการร่วมกิจกรรมของโครงการ ' + y + ' ปี แล้วปกปิดตัวตนหรือลบ</li></ul>' +
@@ -784,8 +882,44 @@ body{font-size:16px}
     $('acCode').textContent = u.codeMasked; $('acName').textContent = u.nameMasked;
     var st = $('acStatus'); st.textContent = u.status === 'pending' ? 'รอผู้ดูแลตรวจสอบ' : 'ยืนยันแล้ว'; st.className = 'stt ' + (u.status === 'pending' ? 'wait' : 'ok');
     $('acDelBox').classList.add('hidden'); $('acBtns').classList.remove('hidden'); $('acPw').value = ''; $('acErr').classList.add('hidden');
+    // บัญชีเดิมที่ยังไม่ผูกอีเมล: ผูกได้ที่นี่ (ยืนยันด้วยรหัส 6 หลัก)
+    $('acEmailLine').textContent = u.hasEmail ? '📧 อีเมลที่ผูกไว้: ' + (u.emailMasked || '') + ' — ใช้เข้าสู่ระบบและรับรหัสเมื่อลืมรหัสผ่านได้' : '';
+    $('acEmailLine').classList.toggle('hidden', !u.hasEmail);
+    $('acEmailBox').classList.toggle('hidden', !!u.hasEmail);
+    acEStep = 1; $('acEmail').value = ''; $('acEmail').readOnly = false; $('acOtp').value = ''; $('acOtpWrap').classList.add('hidden');
+    $('acEOk').classList.add('hidden'); $('acEErr').classList.add('hidden'); $('acEGo').textContent = 'ส่งรหัสยืนยัน';
     $('acctDlg').classList.remove('hidden');
   }
+  var acEStep = 1;
+  $('acEGo').onclick = function () {
+    if (!sess) return;
+    var btn = $('acEGo'), err = $('acEErr'), ok = $('acEOk');
+    var fail = function (m) { btn.disabled = false; err.textContent = m; err.classList.remove('hidden'); };
+    err.classList.add('hidden');
+    if (acEStep === 1) {
+      var em = $('acEmail').value.trim();
+      if (!EMAIL_RE.test(em)) return fail('กรุณากรอกอีเมลให้ถูกต้อง');
+      btn.disabled = true;
+      post({ action: 'portalEmailStart', token: sess.token, email: em }).then(function (r) {
+        btn.disabled = false;
+        if (!r || !r.ok) return fail((r && r.error) || 'ส่งรหัสไม่สำเร็จ');
+        acEStep = 2; $('acEmail').readOnly = true; $('acOtpWrap').classList.remove('hidden'); $('acOtp').focus();
+        ok.innerHTML = '✉️ ส่งรหัสไปที่ <b>' + esc(r.emailMasked) + '</b> แล้ว (ใช้ได้ 10 นาที)'; ok.classList.remove('hidden');
+        btn.textContent = 'ยืนยันอีเมล';
+      }).catch(function () { fail('เชื่อมต่อระบบไม่ได้'); });
+    } else {
+      var otp = $('acOtp').value.replace(/\D/g, '');
+      if (otp.length !== 6) return fail('กรุณากรอกรหัสยืนยัน 6 หลักจากอีเมล');
+      btn.disabled = true;
+      post({ action: 'portalEmailVerify', token: sess.token, otp: otp, noticeVersion: NOTICE_VER }).then(function (r) {
+        btn.disabled = false;
+        if (!r || !r.ok) return fail((r && r.error) || 'ยืนยันไม่สำเร็จ');
+        var rem = false; try { rem = !!localStorage.getItem('ecoSess'); } catch (x) {}
+        saveSession(r.token, r.user, rem);
+        applyUser(); openAcct(); toast('✅ ผูกอีเมลเรียบร้อย');
+      }).catch(function () { fail('เชื่อมต่อระบบไม่ได้'); });
+    }
+  };
   $('acClose').onclick = function () { $('acctDlg').classList.add('hidden'); };
   $('acNotice').onclick = function () { showNotice(false); };
   $('acOut').onclick = function () { $('acctDlg').classList.add('hidden'); signOut(); };
@@ -890,6 +1024,8 @@ body{font-size:16px}
   /* k = key ของโครงการ (ใช้กับสถานะสมาชิก/หน้าสมัคร) · page = หน้าที่เปิดในระบบหลัก (โครงการแบบบันทึกกิจกรรม = "act:<key>") */
   function cardAction(k, page) {
     var s = joins[k];
+    /* โครงการที่มีฟอร์ม: ส่งข้อมูลได้เลยไม่ต้องรอสมัคร — รายการรอผู้ดูแลยืนยันครั้งเดียว แล้วระบบบันทึกเป็นสมาชิกให้ */
+    if (ACTIONS[k] && s !== 'approved') return '<button class="joinbtn" type="button" data-act="' + esc(page) + '" data-k="' + esc(k) + '">📝 ส่งข้อมูลได้เลย →</button>';
     if (s === 'approved') return ACTIONS[k] ? '<button class="joinbtn ok" type="button" data-act="' + esc(page) + '" data-k="' + esc(k) + '">✓ สมาชิกแล้ว · ' + (ACTIONS[k] === 'record' ? 'บันทึกกิจกรรม' : 'ร่วมกิจกรรม') + ' →</button>' : '<span class="joinbtn ok">✓ เป็นสมาชิกโครงการ</span>';
     if (s === 'pending') return '<span class="joinbtn wait">⏳ รอผู้ดูแลอนุมัติ</span>';
     return '<a class="joinbtn" href="join.html?p=' + encodeURIComponent(k) + '">🤝 ร่วมโครงการ</a>';

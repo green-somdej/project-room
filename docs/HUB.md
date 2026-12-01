@@ -40,6 +40,7 @@
 
 ### 🩺 เจ้าหน้าที่ (หลายโครงการต่อคน)
 - ใช้บัญชีเดิมของหน้าเว็บ (Portal.gs) — เข้าสู่ระบบครั้งเดียว เลือกได้หลายโครงการ (`hubJoinStaff`)
+- **ใช้งานครั้งแรก**: รหัส 7 หลัก + ชื่อ-นามสกุล + อีเมล → รหัสยืนยัน 6 หลักทางอีเมล → ตั้งรหัสผ่าน → ใช้ได้ทันที · อีเมลองค์กร (`PORTAL_ORG_EMAIL_DOMAINS`, ค่าเริ่มต้น `redcross.or.th`) อนุมัติอัตโนมัติ · เข้าสู่ระบบด้วยรหัสหรืออีเมลก็ได้ · ลืมรหัสผ่านรับรหัสยืนยันทางอีเมล
 - บันทึกลง `PortalJoinRequests` เดิม → **กฎ "ต้องเป็นสมาชิกโครงการ" ของฟอร์มเดิมใช้ได้ทันที**
 - **สมัครล่วงหน้าได้แม้บัญชียังรอยืนยัน** — เมื่อผู้ดูแลอนุมัติบัญชีแล้ว ใช้ฟอร์มได้เลย ไม่ต้องกลับมาสมัครซ้ำ
 
@@ -82,6 +83,8 @@
 | `hubProject&key=em&basis=fiscal&year=2027` | รายเดือน/รายปี/สะสมของโครงการเดียว |
 | `hubDepartments` | หน่วยงาน × โครงการ |
 | `hubAdminDepts` | รายชื่อหน่วยงานสำหรับหน้าเข้าสู่ระบบผู้ดูแล |
+
+POST บัญชีเจ้าหน้าที่ (Portal.gs): `portalSignupStart` · `portalSignup` (ต้องมี `otp`) · `portalResetStart` · `portalResetPassword` · `portalEmailStart` · `portalEmailVerify` · `portalLogin` (`code` = รหัส 7 หลักหรืออีเมล)
 
 POST `{action:…}`: `hubJoinStaff` · `hubStaffStatus` · `hubDeptJoin` · `hubRegister` · `hubMemberStatus` · `hubMemberJoin` · `hubMemberLeave` · `hubMemberDelete` · `hubRecoverMember` · `hubAdmin` (`op`: login, inbox, catalog, saveCatalog, reviewAccount, reviewStaffJoin, reviewHubJoin, members)
 
