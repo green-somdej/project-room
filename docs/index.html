@@ -536,7 +536,8 @@ body{font-size:16px}
     <label class="remember"><input type="checkbox" id="gRemember" checked> จดจำบนอุปกรณ์นี้ (เก็บเฉพาะรหัสเข้าใช้ ไม่เก็บรหัสพนักงานและชื่อ)</label>
     <div class="gerr hidden" id="gErr" role="alert"></div>
     <button class="btn pri" id="gBtn" type="submit">เข้าสู่ระบบ →</button>
-    <p class="gsub" id="gForgotRow"><button type="button" class="linkbtn" id="gForgot">ลืมรหัสผ่าน?</button> รับรหัสยืนยันทางอีเมลแล้วตั้งรหัสใหม่ได้ทันที</p>
+    <p class="gsub" id="gForgotRow"><button type="button" class="linkbtn" id="gForgot">ลืมรหัสผ่าน?</button> · <button type="button" class="linkbtn" id="gUseOtp">📧 รับรหัสทางอีเมลแทน (ไม่ต้องใช้รหัสผ่าน)</button></p>
+    <p class="gsub hidden" id="gUsePwRow">🔐 ไม่ต้องจำรหัสผ่าน — ระบบส่งรหัส 6 หลักไปที่อีเมลที่ผูกกับบัญชี · <button type="button" class="linkbtn" id="gUsePw">ใช้รหัสผ่านแทน</button></p>
     <p class="privacy">ระบบแสดงรหัสและชื่อของท่านแบบปกปิดบางส่วนเสมอ · สมาชิกใหม่ต้องได้รับอนุมัติจากผู้ดูแลระบบ<br><button type="button" class="linkbtn" data-notice>อ่านประกาศความเป็นส่วนตัว (PDPA)</button> · <button type="button" class="linkbtn" id="gSkip">ดูโครงการก่อน (ไม่ต้องเข้าสู่ระบบ)</button></p>
   </form>
 </div>
@@ -693,24 +694,32 @@ body{font-size:16px}
     paintDigits();
     if (/^\d{7}$/.test(gCode.value)) { if (mode === 'signup') gName.focus(); else if (mode === 'login') gPw.focus(); }
   });
-  gOtp.addEventListener('input', function () { gOtp.value = gOtp.value.replace(/\D/g, '').slice(0, 6); if (gOtp.value.length === 6) gPw.focus(); });
+  gOtp.addEventListener('input', function () {
+    gOtp.value = gOtp.value.replace(/\D/g, '').slice(0, 6);
+    if (gOtp.value.length !== 6) return;
+    if (mode === 'otp') { if (!busy) $('gBtn').click(); }   // เข้าด้วยรหัสทางอีเมล: ครบ 6 หลักแล้วเข้าสู่ระบบเลย
+    else gPw.focus();
+  });
   function show(id, on) { $(id).classList.toggle('hidden', !on); }
+  /* โหมด otp (v1.15, ค่าเริ่มต้น): รหัสเจ้าหน้าที่หรืออีเมล → รหัส 6 หลักทางอีเมล → เข้าสู่ระบบ (ไม่ต้องจำรหัสผ่าน) */
   function paintGate() {
-    var su = mode === 'signup', rs = mode === 'reset', lg = mode === 'login', s2 = !lg && step === 2;
+    var su = mode === 'signup', rs = mode === 'reset', lg = mode === 'login', ot = mode === 'otp', s2 = !lg && step === 2;
     $('tabLogin').classList.toggle('on', !su); $('tabSignup').classList.toggle('on', su);
     $('tabLogin').setAttribute('aria-selected', String(!su)); $('tabSignup').setAttribute('aria-selected', String(su));
     $('gCodeLabel').textContent = su ? 'รหัสเจ้าหน้าที่ (7 หลัก)' : 'รหัสเจ้าหน้าที่ 7 หลัก หรืออีเมล';
     gCode.placeholder = su ? 'ตัวเลข 7 หลัก' : 'ตัวเลข 7 หลัก หรืออีเมล';
     gCode.readOnly = s2; gName.readOnly = s2; gEmail.readOnly = s2;
     show('gNameRow', su); show('gEmailRow', su); show('gConsentRow', su && !s2); show('gNote', su);
-    show('gOtpRow', s2); show('gPwRow', lg || s2); show('gForgotRow', lg);
-    $('gPwLabel').textContent = lg ? 'รหัสผ่าน' : 'ตั้งรหัสผ่าน' + (rs ? 'ใหม่' : '') + ' (อย่างน้อย 8 ตัวอักษร)';
+    show('gOtpRow', s2); show('gPwRow', lg || (s2 && !ot)); show('gForgotRow', lg); show('gUsePwRow', ot && !s2);
+    $('gPwLabel').textContent = lg ? 'รหัสผ่าน' : su ? 'ตั้งรหัสผ่าน (ไม่บังคับ — เว้นว่างได้ ใช้รหัสทางอีเมลเข้าสู่ระบบแทน)' : 'ตั้งรหัสผ่านใหม่ (อย่างน้อย 8 ตัวอักษร)';
+    gPw.placeholder = su ? 'เว้นว่างได้ · ถ้าตั้ง อย่างน้อย 8 ตัวอักษร' : 'อย่างน้อย 8 ตัวอักษร';
     gPw.setAttribute('autocomplete', lg ? 'current-password' : 'new-password');
-    $('gTitle').textContent = su ? 'ใช้งานครั้งแรก' : (rs ? 'ลืมรหัสผ่าน' : 'เข้าสู่ระบบ');
-    $('gLead').textContent = su ? (s2 ? 'กรอกรหัสยืนยันจากอีเมล แล้วตั้งรหัสผ่าน — เข้าใช้งานได้ทันที' : 'กรอกรหัสเจ้าหน้าที่ 7 หลัก ชื่อ-นามสกุล และอีเมล ระบบจะส่งรหัสยืนยันไปที่อีเมล')
+    $('gTitle').textContent = su ? 'ใช้งานครั้งแรก' : rs ? 'ลืมรหัสผ่าน' : ot ? 'เข้าสู่ระบบด้วยรหัสทางอีเมล' : 'เข้าสู่ระบบด้วยรหัสผ่าน';
+    $('gLead').textContent = su ? (s2 ? 'กรอกรหัสยืนยันจากอีเมล (ตั้งรหัสผ่านหรือไม่ก็ได้) — เข้าใช้งานได้ทันที' : 'กรอกรหัสเจ้าหน้าที่ 7 หลัก ชื่อ-นามสกุล และอีเมล ระบบจะส่งรหัสยืนยันไปที่อีเมล')
       : rs ? (s2 ? 'กรอกรหัสยืนยันจากอีเมล แล้วตั้งรหัสผ่านใหม่' : 'กรอกรหัสเจ้าหน้าที่หรืออีเมลที่ผูกกับบัญชี ระบบจะส่งรหัสยืนยันไปที่อีเมล')
+      : ot ? (s2 ? 'กรอกรหัส 6 หลักจากอีเมล — ครบ 6 หลักระบบเข้าสู่ระบบให้ทันที' : 'กรอกรหัสเจ้าหน้าที่ 7 หลัก หรืออีเมลที่ผูกกับบัญชี ระบบจะส่งรหัสเข้าสู่ระบบไปที่อีเมล')
       : 'กรอกรหัสเจ้าหน้าที่ (หรืออีเมล) และรหัสผ่าน เพื่อดูว่าท่านร่วมโครงการอะไรบ้าง';
-    $('gBtn').textContent = lg ? 'เข้าสู่ระบบ →' : !s2 ? '📧 ส่งรหัสยืนยันทางอีเมล →' : su ? 'ยืนยันและเข้าใช้งาน →' : 'ตั้งรหัสผ่านใหม่และเข้าสู่ระบบ →';
+    $('gBtn').textContent = lg ? 'เข้าสู่ระบบ →' : !s2 ? (ot ? '📧 ส่งรหัสเข้าสู่ระบบทางอีเมล →' : '📧 ส่งรหัสยืนยันทางอีเมล →') : ot ? 'เข้าสู่ระบบ →' : su ? 'ยืนยันและเข้าใช้งาน →' : 'ตั้งรหัสผ่านใหม่และเข้าสู่ระบบ →';
     paintDigits();
   }
   function setMode(m, keep) {
@@ -719,15 +728,17 @@ body{font-size:16px}
     $('gErr').classList.add('hidden');
     paintGate();
   }
-  $('tabLogin').onclick = function () { setMode('login'); };
+  $('tabLogin').onclick = function () { setMode('otp'); };
   $('tabSignup').onclick = function () { setMode('signup'); };
   $('gForgot').onclick = function () { setMode('reset', true); gCode.focus(); };
+  $('gUseOtp').onclick = function () { setMode('otp', true); gCode.focus(); };
+  $('gUsePw').onclick = function () { setMode('login', true); gCode.focus(); };
   $('gBack').onclick = function () { step = 1; clearInterval(resendTimer); gOtp.value = ''; $('gErr').classList.add('hidden'); paintGate(); };
   function eye(btn, input) { btn.onclick = function () { input.type = input.type === 'password' ? 'text' : 'password'; }; }
   eye($('gEye'), gCode); eye($('gEye2'), gPw);
   function openGate(m, hint) {
     gCode.value = ''; gName.value = ''; gPw.value = ''; gEmail.value = ''; gOtp.value = ''; gCode.type = 'password'; gPw.type = 'password'; $('gConsent').checked = false;
-    setMode(m === 'signup' ? 'signup' : 'login'); gate.classList.remove('hidden');
+    setMode(m === 'signup' ? 'signup' : m === 'password' ? 'login' : 'otp'); gate.classList.remove('hidden');   // 'login' = แท็บ "เข้าสู่ระบบ" → เริ่มที่รหัสทางอีเมล
     if (hint) $('gLead').textContent = hint;
     setTimeout(function () { gCode.focus(); }, 80);
   }
@@ -749,7 +760,7 @@ body{font-size:16px}
     var code = gCode.value.trim();
     var body = mode === 'signup'
       ? { action: 'portalSignupStart', code: code, name: gName.value.replace(/\s+/g, ' ').trim(), email: gEmail.value.trim(), ack: true, noticeVersion: NOTICE_VER }
-      : { action: 'portalResetStart', id: code };
+      : { action: mode === 'otp' ? 'portalOtpLoginStart' : 'portalResetStart', id: code };
     setBusy(true); $('gResend').disabled = true;
     return post(body).then(function (r) {
       setBusy(false);
@@ -797,20 +808,22 @@ body{font-size:16px}
   $('gForm').addEventListener('submit', function (e) {
     e.preventDefault();
     if (busy) return;
-    var su = mode === 'signup', rs = mode === 'reset', code = gCode.value.trim(), pw = gPw.value, name = gName.value.replace(/\s+/g, ' ').trim(), email = gEmail.value.trim();
+    var su = mode === 'signup', rs = mode === 'reset', ot = mode === 'otp', code = gCode.value.trim(), pw = gPw.value, name = gName.value.replace(/\s+/g, ' ').trim(), email = gEmail.value.trim();
     var isId = /^\d{7}$/.test(code) || (!su && EMAIL_RE.test(code));
     if (!isId) { gateError(su ? 'รหัสเจ้าหน้าที่ต้องเป็นตัวเลข 7 หลัก' : 'กรอกรหัสเจ้าหน้าที่ 7 หลัก หรืออีเมล'); gCode.focus(); return; }
     if (su && (name.length < 3 || !/\s/.test(name))) { gateError('กรุณากรอกทั้งชื่อและนามสกุล'); gName.focus(); return; }
     if (su && !EMAIL_RE.test(email)) { gateError('กรุณากรอกอีเมลให้ถูกต้อง — ระบบส่งรหัสยืนยันไปที่อีเมลนี้'); gEmail.focus(); return; }
     if (su && step === 1 && !$('gConsent').checked) { gateError('กรุณาติ๊กรับทราบประกาศความเป็นส่วนตัวก่อน'); return; }
     $('gErr').classList.add('hidden');
-    if ((su || rs) && step === 1) { requestOtp(); return; }   // ขั้นที่ 1: ขอรหัสยืนยันทางอีเมล
-    if ((su || rs) && !/^\d{6}$/.test(gOtp.value)) { gateError('กรุณากรอกรหัสยืนยัน 6 หลักจากอีเมล'); gOtp.focus(); return; }
-    if (!su && !rs && !pw) { gateError('กรุณากรอกรหัสผ่าน'); gPw.focus(); return; }
-    if ((su || rs) && pw.length < 8) { gateError('รหัสผ่านต้องมีอย่างน้อย 8 ตัวอักษร'); gPw.focus(); return; }
+    if ((su || rs || ot) && step === 1) { requestOtp(); return; }   // ขั้นที่ 1: ขอรหัสยืนยันทางอีเมล
+    if ((su || rs || ot) && !/^\d{6}$/.test(gOtp.value)) { gateError('กรุณากรอกรหัสยืนยัน 6 หลักจากอีเมล'); gOtp.focus(); return; }
+    if (mode === 'login' && !pw) { gateError('กรุณากรอกรหัสผ่าน'); gPw.focus(); return; }
+    if (rs && pw.length < 8) { gateError('รหัสผ่านต้องมีอย่างน้อย 8 ตัวอักษร'); gPw.focus(); return; }
+    if (su && pw && pw.length < 8) { gateError('รหัสผ่านต้องมีอย่างน้อย 8 ตัวอักษร (หรือเว้นว่าง แล้วใช้รหัสทางอีเมลเข้าสู่ระบบ)'); gPw.focus(); return; }
     setBusy(true);
     var body = su ? { action: 'portalSignup', code: code, name: name, email: email, otp: gOtp.value, password: pw, ack: true, noticeVersion: NOTICE_VER }
              : rs ? { action: 'portalResetPassword', id: code, otp: gOtp.value, newPassword: pw, noticeVersion: NOTICE_VER }
+             : ot ? { action: 'portalOtpLogin', id: code, otp: gOtp.value, noticeVersion: NOTICE_VER }
                   : { action: 'portalLogin', code: code, password: pw, noticeVersion: NOTICE_VER };
     post(body).then(function (r) {
       setBusy(false);

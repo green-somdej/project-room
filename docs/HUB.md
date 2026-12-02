@@ -27,9 +27,9 @@
 
 | ตั้งค่า | ความหมาย |
 |---|---|
-| 🩺 เจ้าหน้าที่ / 🏢 หน่วยงาน / 🙋 ประชาชน / 🏭 บริษัท | กลุ่มที่เห็นปุ่ม "เลือกโครงการนี้" |
+| 🩺 เจ้าหน้าที่ / 🏢 หน่วยงาน / 🙋 ประชาชน / 🏭 บริษัท (v1.16) | เลือกทีละกลุ่ม: **— ปิด** (ไม่เห็นปุ่มสมัคร) · **⏳ รออนุมัติ** (ผู้ดูแลอนุมัติในแท็บ "รออนุมัติ") · **⚡ เข้าได้เลย** (เป็นสมาชิกทันที) |
 | เปิดรับสมัคร | ปิด = ทุกคนยังดูผลได้ แต่สมัครไม่ได้ |
-| อนุมัติอัตโนมัติ | สมัครแล้วเป็นสมาชิกทันที (คำขอของ **หน่วยงาน** รอผู้ดูแลเสมอ เพราะต้องตั้งค่าในโครงการ เช่น PIN ของ Paperless) |
+| หน่วยงาน "เข้าได้เลย" | ใช้ได้ทันทีเมื่อ ชื่อหน่วยงานมีในระบบ + ผู้ยื่นเป็นเจ้าหน้าที่ที่อนุมัติแล้ว + (โครงการที่ใช้ PIN) มีอีเมลยืนยันแล้ว → ระบบสุ่ม PIN ส่งอีเมลให้ · ไม่ครบ = รอผู้ดูแล |
 | ลำดับ · ข้อความเชิญชวน · วิธีร่วม | แสดงบนการ์ดโครงการ |
 
 ค่าเริ่มต้น (แก้ได้): ทอดไม่ทิ้ง = เจ้าหน้าที่ · Paperless / ตลับหมึก = หน่วยงาน · จากครัวสู่ท้องฟ้า = ดูผลอย่างเดียว · ปฏิทินเก่า / น้ำยา EM / ปุ๋ยหมัก = ทุกกลุ่ม · คัดแยก แบ่งปัน = เจ้าหน้าที่ + หน่วยงาน
@@ -44,9 +44,12 @@
 - บันทึกลง `PortalJoinRequests` เดิม → **กฎ "ต้องเป็นสมาชิกโครงการ" ของฟอร์มเดิมใช้ได้ทันที**
 - **สมัครล่วงหน้าได้แม้บัญชียังรอยืนยัน** — เมื่อผู้ดูแลอนุมัติบัญชีแล้ว ใช้ฟอร์มได้เลย ไม่ต้องกลับมาสมัครซ้ำ
 
+- **เข้าสู่ระบบด้วยรหัสทางอีเมล (v1.15, ค่าเริ่มต้น)**: รหัส 7 หลักหรืออีเมล → รหัส 6 หลักทางอีเมล → เข้าใช้ได้ ไม่ต้องจำรหัสผ่าน (`portalOtpLoginStart` → `portalOtpLogin`) · สมัครครั้งแรกไม่ต้องตั้งรหัสผ่าน
+
 ### 🏢 หน่วยงาน (หลายโครงการต่อหน่วยงาน)
 - เจ้าหน้าที่ของหน่วยงานเข้าสู่ระบบ → เลือก/พิมพ์ชื่อหน่วยงาน → ติ๊กหลายโครงการ → ส่งคำขอ (`hubDeptJoin`)
-- ผู้ดูแลอนุมัติ → ระบบ **เพิ่มชื่อหน่วยงานในรายชื่อของโครงการให้อัตโนมัติ** (Paperless / ตลับหมึก / คัดแยก ผ่าน `addProjectDepartment` เดิม; Paperless ใส่ PIN ของหน่วยงานตอนอนุมัติ)
+- **เข้าได้เลย (v1.16)** เมื่อผู้ดูแลตั้งกลุ่ม "หน่วยงาน" ของโครงการเป็น ⚡ + ผู้ยื่นเป็นเจ้าหน้าที่ที่อนุมัติแล้ว + ชื่อหน่วยงานมีในระบบ + (โครงการที่ใช้ PIN) ผู้ยื่นมีอีเมลยืนยันแล้ว → เพิ่มชื่อในโครงการ สุ่ม PIN และส่งอีเมลให้ทันที — นอกนั้นรอผู้ดูแล (ค่าเริ่มต้นของหน่วยงาน = รออนุมัติ)
+- ผู้ดูแลอนุมัติ → ระบบ **เพิ่มชื่อหน่วยงานในรายชื่อของโครงการให้อัตโนมัติ** (Paperless / ตลับหมึก / คัดแยก ผ่าน `addProjectDepartment` เดิม) · **PIN เว้นว่างได้** → ระบบสุ่ม PIN 6 หลักและส่งถึงอีเมลที่ยืนยันแล้วของเจ้าหน้าที่ผู้ยื่น (ผู้ดูแลเห็น PIN บนหน้าจอครั้งเดียว)
 - ตาราง "หน่วยงานไหน ร่วมโครงการอะไร" แสดงต่อสาธารณะ (ชื่อหน่วยงานเท่านั้น) — ค้นหาได้
 
 ### 🙋 ประชาชน / 🏭 บริษัท
@@ -69,9 +72,9 @@
 
 | ชีต | ที่เก็บ | คอลัมน์ |
 |---|---|---|
-| `HubProjects` | ไฟล์หลัก | ProjectKey, Label, Emoji, Color, Tagline, HowTo, ForStaff, ForDept, ForPublic, ForCompany, IsOpen, AutoApprove, SortOrder, UpdatedAt, UpdatedBy |
+| `HubProjects` | ไฟล์หลัก | ProjectKey, Label, Emoji, Color, Tagline, HowTo, ForStaff, ForDept, ForPublic, ForCompany, IsOpen, AutoApprove, SortOrder, UpdatedAt, UpdatedBy, Kind, Hidden, AutoStaff, AutoDept, AutoPublic, AutoCompany (v1.16: เข้าได้เลยแยกกลุ่ม · ว่าง = ใช้ AutoApprove เดิม ยกเว้นหน่วยงาน = รออนุมัติ) |
 | `HubMembers` | ไฟล์ส่วนตัว* | MemberID, MemberType, Name, OrgName, Phone, Email, CreatedAt, ConsentAt, NoticeVersion, LastSeenAt |
-| `HubJoins` | ไฟล์ส่วนตัว* | JoinID, MemberType (dept/public/company), MemberRef, ProjectKey, Status, CreatedAt, RequestedBy, ReviewedBy, ReviewedAt, Note |
+| `HubJoins` | ไฟล์ส่วนตัว* | JoinID, MemberType (dept/public/company), MemberRef, ProjectKey, Status, CreatedAt, RequestedBy, ReviewedBy, ReviewedAt, Note, RequesterCode (v1.15: รหัสเต็มของผู้ยื่นแทนหน่วยงาน) |
 
 \* ไฟล์เดียวกับ `PortalUsers` เมื่อรัน `setupPortalPrivateSpreadsheet()` (ไม่เช่นนั้นอยู่ไฟล์หลัก) — ชีตสร้างให้อัตโนมัติเมื่อเรียกใช้ครั้งแรก
 
@@ -84,7 +87,7 @@
 | `hubDepartments` | หน่วยงาน × โครงการ |
 | `hubAdminDepts` | รายชื่อหน่วยงานสำหรับหน้าเข้าสู่ระบบผู้ดูแล |
 
-POST บัญชีเจ้าหน้าที่ (Portal.gs): `portalSignupStart` · `portalSignup` (ต้องมี `otp`) · `portalResetStart` · `portalResetPassword` · `portalEmailStart` · `portalEmailVerify` · `portalLogin` (`code` = รหัส 7 หลักหรืออีเมล)
+POST บัญชีเจ้าหน้าที่ (Portal.gs): `portalSignupStart` · `portalSignup` (ต้องมี `otp`; `password` ไม่บังคับ) · `portalOtpLoginStart` · `portalOtpLogin` · `portalResetStart` · `portalResetPassword` · `portalEmailStart` · `portalEmailVerify` · `portalLogin` (`code` = รหัส 7 หลักหรืออีเมล)
 
 POST `{action:…}`: `hubJoinStaff` · `hubStaffStatus` · `hubDeptJoin` · `hubRegister` · `hubMemberStatus` · `hubMemberJoin` · `hubMemberLeave` · `hubMemberDelete` · `hubRecoverMember` · `hubAdmin` (`op`: login, inbox, catalog, saveCatalog, reviewAccount, reviewStaffJoin, reviewHubJoin, members)
 

@@ -175,6 +175,32 @@ td.n{color:var(--line)}
 .tabs{display:flex;gap:6px;border-bottom:1px solid var(--line);margin:10px 0 12px;overflow-x:auto}
 .tabs button{border:0;background:none;padding:8px 12px;font-weight:600;color:var(--ink-3);border-bottom:3px solid transparent;white-space:nowrap}
 .tabs button[aria-selected="true"]{color:var(--brand);border-bottom-color:var(--brand)}
+/* ทางเข้าด่วนของเจ้าหน้าที่/หน่วยงาน (v1.15): รหัสทางอีเมล = ปุ่มหลัก · รหัสผ่าน = ตัวเลือกพับไว้ */
+.quick{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0 6px}
+@media (max-width:480px){.quick{grid-template-columns:1fr}}
+.qbtn{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;border:1.5px solid var(--line);background:var(--card);border-radius:14px;padding:12px 14px;min-height:64px;transition:border-color .15s,transform .15s,box-shadow .15s}
+.qbtn b{font-size:15.5px}
+.qbtn small{font-size:13px;color:var(--ink-3)}
+.qbtn:hover,.qbtn:focus-visible{border-color:var(--brand);box-shadow:var(--shadow);transform:translateY(-1px);outline:none}
+.qbtn.pri{background:linear-gradient(135deg,var(--brand),var(--brand-2));border-color:transparent;color:#fff}
+.qbtn.pri small{color:rgba(255,255,255,.88)}
+[data-theme="dark"] .qbtn.pri{color:#03140d}
+[data-theme="dark"] .qbtn.pri small{color:rgba(3,20,13,.8)}
+/* ตั้งค่าโครงการ: โหมดรายกลุ่ม (v1.16) */
+.amode{height:34px;min-width:150px;padding:0 8px;font-size:13.5px;border-radius:10px}
+.amode.m-off{color:var(--ink-3)}
+.amode.m-review{background:#fffbeb;border-color:#fcd34d;color:#92400e}
+.amode.m-instant{background:#ecfdf5;border-color:#6ee7b7;color:#065f46;font-weight:600}
+[data-theme="dark"] .amode.m-review{background:#3a2a05;color:#fde68a;border-color:#713f12}
+[data-theme="dark"] .amode.m-instant{background:#05291c;color:#6ee7b7;border-color:#065f46}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13.5px;color:var(--ink-2);margin:6px 0}
+.okt2{color:var(--ok);font-weight:600}
+.pwbox{margin:6px 0 4px;border:1px dashed var(--line);border-radius:12px;padding:6px 12px}
+.pwbox summary{cursor:pointer;font-size:14px;color:var(--ink-3);padding:4px 0}
+.pwbox[open] summary{margin-bottom:6px}
+.pinout{margin-top:6px;background:#eff6ff;border:1px solid #bfdbfe;color:#1e3a8a;border-radius:12px;padding:10px 12px;font-size:14px}
+.pinout b.pin{font-size:22px;letter-spacing:5px;font-family:ui-monospace,Consolas,monospace}
+[data-theme="dark"] .pinout{background:#0b1d3a;border-color:#1e3a8a;color:#bfdbfe}
 .mcard{border-radius:18px;padding:18px;color:#fff;background:linear-gradient(135deg,#065f46,#0d9488 60%,#0369a1);margin-top:6px}
 .mcard small{opacity:.85}
 .mcard .id{font-family:'Prompt',sans-serif;font-size:32px;letter-spacing:3px;margin:4px 0}
@@ -527,6 +553,7 @@ body{background:radial-gradient(900px 420px at 100% -10%,#e6f3ff 0%,transparent 
         (mm ? '<div class="num"><b>' + num(mm.year, mm.dec) + '</b><small>' + esc(mm.unit) + ' · ' + esc(mm.label) + ' ' + yShort(S.home.year, S.home.basis) + '</small></div><div class="meta">สะสมทั้งโครงการ ' + num(mm.total, mm.dec) + ' ' + esc(mm.unit) + (memTxt ? ' · ' + memTxt : '') + '</div>'
             : '<div class="meta">' + (memTxt || 'ยังไม่มีข้อมูลตัวเลข') + '</div>') +
         (open && p.howTo ? '<div class="meta">📌 ' + esc(p.howTo) + '</div>' : '') +
+        (open && !st ? '<div class="meta">' + (autoFor(p, S.aud) ? '<span class="okt2">⚡ ' + AUD_BY[S.aud].t + 'เข้าร่วมได้เลย</span>' : '⏳ สมัครแล้วรอผู้ดูแลอนุมัติ') + '</div>' : '') +
         '<div class="acts">' + pickBtn + act + '<button class="btn" type="button" data-stat="' + p.key + '">📈 ดูสถิติ</button>' +
         (PEOPLE_KEYS[p.key] ? '<button class="btn" type="button" data-people="' + p.key + '">👥 ผู้ร่วมโครงการ</button>' : '') + '</div></article>';
     }).join('') || '<div class="empty">ยังไม่มีโครงการ</div>';
@@ -578,6 +605,8 @@ body{background:radial-gradient(900px 420px at 100% -10%,#e6f3ff 0%,transparent 
    * (เดิม: เข้าสู่ระบบ → ยืนยัน → กรอกข้อมูล → เสร็จ = 3–4 หน้าต่าง)
    */
   var EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+  /** กลุ่มนี้ "เข้าได้เลย" ไหม (ผู้ดูแลตั้งรายกลุ่ม v1.16 · backend รุ่นเก่ามีแค่ autoApprove) */
+  function autoFor(p, aud) { return p.autoBy ? !!p.autoBy[aud] : !!p.autoApprove && aud !== 'dept'; }
   function openJoin(forceMode) {
     var L = picked(); if (!L.length) return;
     var aud = S.aud, staffLike = aud === 'staff' || aud === 'dept';
@@ -585,18 +614,22 @@ body{background:radial-gradient(900px 420px at 100% -10%,#e6f3ff 0%,transparent 
     var co = aud === 'company', lastEmail = load('hubEmail') || '';
     var needEmail = mode !== 'saved' && mode !== 'member';
     var html = '<h2 class="disp" id="dlgT">' + AUD_BY[aud].e + ' สมัคร ' + L.length + ' โครงการ</h2>' +
-      '<p class="sub">กรอกครั้งเดียวแล้วกดส่ง — ' + L.map(function (p) { return esc(p.emoji) + ' ' + esc(p.label) + (p.autoApprove && aud !== 'dept' ? ' <b class="okt">(เป็นสมาชิกทันที)</b>' : ' <span class="waitt">(รออนุมัติ)</span>'); }).join(' · ') + '</p>' +
+      '<p class="sub">กรอกครั้งเดียวแล้วกดส่ง — ' + L.map(function (p) { return esc(p.emoji) + ' ' + esc(p.label) + (autoFor(p, aud) ? ' <b class="okt">(' + (aud === 'dept' ? 'เข้าได้เลย*' : 'เป็นสมาชิกทันที') + ')</b>' : ' <span class="waitt">(รออนุมัติ)</span>'); }).join(' · ') + '</p>' +
+      (aud === 'dept' && L.some(function (p) { return autoFor(p, aud); }) ? '<p class="mini-l">* เข้าได้เลยเมื่อชื่อหน่วยงานมีในรายการของระบบ (ชื่อใหม่รอผู้ดูแลตรวจ) · โครงการที่ใช้ PIN ระบบส่ง PIN ไปที่อีเมลของบัญชีท่าน</p>' : '') +
       '<form id="fJoin" novalidate>';
     if (staffLike) {
       if (mode === 'sess') {
         html += '<div class="whoami">✅ ' + esc(S.sess.user.nameMasked) + ' · รหัส ' + esc(S.sess.user.codeMasked) + (S.sess.user.status === 'pending' ? ' <span class="st wait">บัญชีรอยืนยัน</span>' : '') +
           ' <button type="button" class="linkb" id="fSwitch">ไม่ใช่ฉัน</button></div>';
       } else {
-        // ใช้ครั้งแรก/ลืมรหัสผ่าน → หน้าต่างยืนยันอีเมล (staffLogin) แล้วกลับมาที่ใบสมัครนี้พร้อมโครงการที่เลือกไว้
-        html += '<div class="tabs" role="tablist"><button type="button" role="tab" aria-selected="true" data-m="login">มีบัญชีแล้ว</button><button type="button" role="tab" aria-selected="false" data-m="signup">ใช้ครั้งแรก (ยืนยันอีเมล)</button></div>' +
+        // รับรหัสทางอีเมล / ใช้ครั้งแรก / ลืมรหัสผ่าน → หน้าต่างยืนยันอีเมล (staffLogin) แล้วกลับมาที่ใบสมัครนี้พร้อมโครงการที่เลือกไว้
+        html += '<div class="quick">' +
+            '<button type="button" class="qbtn pri" data-m="otp"><b>📧 เข้าด้วยรหัสทางอีเมล</b><small>ไม่ต้องจำรหัสผ่าน · แนะนำ</small></button>' +
+            '<button type="button" class="qbtn" data-m="signup"><b>✨ ใช้ครั้งแรก</b><small>รหัส 7 หลัก + อีเมล · 1 นาที</small></button></div>' +
+          '<details class="pwbox"><summary>หรือเข้าสู่ระบบด้วยรหัสผ่าน</summary>' +
           '<div class="g2"><label class="fld"><span>รหัสเจ้าหน้าที่ 7 หลัก หรืออีเมล</span><input class="inp" id="fCode" type="password" maxlength="120" autocomplete="off" placeholder="7 หลัก หรือ name@…"></label>' +
           '<label class="fld"><span>รหัสผ่าน</span><input class="inp" id="fPw" type="password" maxlength="100" autocomplete="current-password"></label></div>' +
-          '<p class="mini-l"><button type="button" class="linkb" id="fForgot">ลืมรหัสผ่าน?</button> รับรหัสยืนยันทางอีเมลแล้วตั้งรหัสใหม่ได้ทันที</p>';
+          '<p class="mini-l"><button type="button" class="linkb" id="fForgot">ลืมรหัสผ่าน?</button> รับรหัสยืนยันทางอีเมลแล้วตั้งรหัสใหม่ได้ทันที</p></details>';
       }
       if (aud === 'dept') {
         var names = (S.matrix && S.matrix.names) || [];
@@ -625,7 +658,7 @@ body{background:radial-gradient(900px 420px at 100% -10%,#e6f3ff 0%,transparent 
     var backToJoin = function () { openJoin(); };
     var leadJoin = 'เสร็จแล้วระบบพากลับมาที่ใบสมัคร ' + L.length + ' โครงการที่เลือกไว้';
     $('dlgBody').querySelectorAll('[data-m]').forEach(function (b) {
-      b.onclick = function () { if (b.dataset.m === 'signup') staffLogin(leadJoin, backToJoin, 'signup'); else openJoin(b.dataset.m); };
+      b.onclick = function () { if (b.dataset.m === 'signup' || b.dataset.m === 'otp') staffLogin(leadJoin, backToJoin, b.dataset.m); else openJoin(b.dataset.m); };
     });
     var on = function (id, fn) { var el = $(id); if (el) el.onclick = fn; };
     on('fForgot', function () { staffLogin(leadJoin, backToJoin, 'reset'); });
@@ -649,6 +682,7 @@ body{background:radial-gradient(900px 420px at 100% -10%,#e6f3ff 0%,transparent 
         var auth = Promise.resolve(S.sess && S.sess.token);
         if (mode !== 'sess') {
           var code = v('fCode'), pw = $('fPw').value;
+          if (!code && !pw) return fail('กรุณายืนยันตัวตนก่อน — กด "📧 เข้าด้วยรหัสทางอีเมล" (ใช้ครั้งแรกกด "✨ ใช้ครั้งแรก")');
           if (!/^\d{7}$/.test(code) && !EMAIL_RE.test(code)) return fail('กรอกรหัสเจ้าหน้าที่ 7 หลัก หรืออีเมล');
           if (!pw) return fail('กรุณากรอกรหัสผ่าน');
           auth = post({ action: 'portalLogin', code: code, password: pw, noticeVersion: NOTICE_VER })
@@ -699,20 +733,21 @@ body{background:radial-gradient(900px 420px at 100% -10%,#e6f3ff 0%,transparent 
   }
 
   /* --- เจ้าหน้าที่ ---
+   * otp    : (แนะนำ · v1.15) ① รหัสเจ้าหน้าที่หรืออีเมล → ส่งรหัส 6 หลักทางอีเมล ② กรอกรหัส → เข้าสู่ระบบ (ไม่ต้องจำรหัสผ่าน)
    * login  : รหัสเจ้าหน้าที่ 7 หลัก หรืออีเมล + รหัสผ่าน
-   * signup : ① รหัส 7 หลัก + ชื่อ-นามสกุล + อีเมล → ส่งรหัสยืนยัน ② รหัสยืนยัน + ตั้งรหัสผ่าน → ใช้งานได้ทันที
+   * signup : ① รหัส 7 หลัก + ชื่อ-นามสกุล + อีเมล → ส่งรหัสยืนยัน ② รหัสยืนยัน (+ รหัสผ่าน ไม่บังคับ) → ใช้งานได้ทันที
    * reset  : ลืมรหัสผ่าน ① รหัสหรืออีเมล → ส่งรหัสยืนยัน ② รหัสยืนยัน + รหัสผ่านใหม่
    */
   function staffLogin(lead, next, startMode) {
-    var mode = startMode || 'login', step = 1, f = { code: '', name: '', email: '', ack: false }, sent = null, timer = null;
+    var mode = startMode || 'otp', step = 1, f = { code: '', name: '', email: '', ack: false }, sent = null, timer = null;
     function keep() { ['fCode', 'fName', 'fEmail'].forEach(function (id) { if ($(id)) f[id === 'fCode' ? 'code' : id === 'fName' ? 'name' : 'email'] = v(id); }); if ($('fAck')) f.ack = $('fAck').checked; }
     function render(errMsg) {
       clearInterval(timer);
-      var su = mode === 'signup', rs = mode === 'reset', lg = mode === 'login', s2 = !lg && step === 2, ro = s2 ? ' readonly' : '';
-      var title = su ? 'ใช้งานครั้งแรก (เจ้าหน้าที่)' : rs ? 'ลืมรหัสผ่าน' : 'เข้าสู่ระบบเจ้าหน้าที่';
-      var btnTxt = lg ? 'เข้าสู่ระบบ →' : !s2 ? '📧 ส่งรหัสยืนยันทางอีเมล →' : su ? 'ยืนยันและดำเนินการต่อ →' : 'ตั้งรหัสผ่านใหม่และเข้าสู่ระบบ →';
+      var su = mode === 'signup', rs = mode === 'reset', lg = mode === 'login', ot = mode === 'otp', s2 = !lg && step === 2, ro = s2 ? ' readonly' : '';
+      var title = su ? 'ใช้งานครั้งแรก (เจ้าหน้าที่)' : rs ? 'ลืมรหัสผ่าน' : ot ? 'เข้าสู่ระบบด้วยรหัสทางอีเมล' : 'เข้าสู่ระบบด้วยรหัสผ่าน';
+      var btnTxt = lg ? 'เข้าสู่ระบบ →' : !s2 ? (ot ? '📧 ส่งรหัสเข้าสู่ระบบทางอีเมล →' : '📧 ส่งรหัสยืนยันทางอีเมล →') : ot ? 'เข้าสู่ระบบ →' : su ? 'ยืนยันและดำเนินการต่อ →' : 'ตั้งรหัสผ่านใหม่และเข้าสู่ระบบ →';
       openDlg('<h2 class="disp" id="dlgT">' + title + '</h2><p class="sub">' + esc(lead) + '</p>' +
-        '<div class="tabs" role="tablist"><button type="button" role="tab" aria-selected="' + !su + '" data-m="login">มีบัญชีแล้ว</button><button type="button" role="tab" aria-selected="' + su + '" data-m="signup">ใช้งานครั้งแรก</button></div>' +
+        '<div class="tabs" role="tablist"><button type="button" role="tab" aria-selected="' + !su + '" data-m="otp">มีบัญชีแล้ว</button><button type="button" role="tab" aria-selected="' + su + '" data-m="signup">ใช้งานครั้งแรก</button></div>' +
         '<form id="fLogin" novalidate><label class="fld"><span>' + (su ? 'รหัสเจ้าหน้าที่ 7 หลัก' : 'รหัสเจ้าหน้าที่ 7 หลัก หรืออีเมล') + '</span><input class="inp" id="fCode" type="password" inputmode="' + (su ? 'numeric' : 'text') + '" maxlength="' + (su ? 7 : 120) + '" autocomplete="off" placeholder="' + (su ? '•••••••' : '7 หลัก หรือ name@…') + '" value="' + esc(f.code) + '"' + ro + '></label>' +
         (su ? '<label class="fld"><span>ชื่อ-นามสกุล</span><input class="inp" id="fName" maxlength="100" autocomplete="off" placeholder="เช่น สมชาย ใจดี" value="' + esc(f.name) + '"' + ro + '></label>' +
               '<label class="fld"><span>📧 อีเมล (ระบบส่งรหัสยืนยันไปที่อีเมลนี้)</span><input class="inp" id="fEmail" type="email" maxlength="120" autocomplete="email" placeholder="name@redcross.or.th" value="' + esc(f.email) + '"' + ro + '></label>' : '') +
@@ -722,20 +757,27 @@ body{background:radial-gradient(900px 420px at 100% -10%,#e6f3ff 0%,transparent 
                 : '✉️ ' + esc((sent && sent.message) || 'ส่งรหัสยืนยันแล้ว')) + '</div>' +
               '<label class="fld"><span>รหัสยืนยัน 6 หลักจากอีเมล</span><input class="inp" id="fOtp" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="••••••" style="letter-spacing:6px"></label>' +
               '<p class="mini-l"><button type="button" class="linkb" id="fResend">ส่งรหัสอีกครั้ง</button> · <button type="button" class="linkb" id="fEdit">แก้ไขข้อมูล</button></p>' : '') +
-        (lg || s2 ? '<label class="fld"><span>' + (lg ? 'รหัสผ่าน' : 'ตั้งรหัสผ่าน' + (rs ? 'ใหม่' : '') + ' (8 ตัวขึ้นไป)') + '</span><input class="inp" id="fPw" type="password" maxlength="100" autocomplete="' + (lg ? 'current-password' : 'new-password') + '" placeholder="อย่างน้อย 8 ตัวอักษร"></label>' : '') +
+        (lg || (s2 && !ot) ? '<label class="fld"><span>' + (lg ? 'รหัสผ่าน' : su ? 'ตั้งรหัสผ่าน (ไม่บังคับ — เว้นว่างได้ ใช้รหัสทางอีเมลเข้าสู่ระบบแทน)' : 'ตั้งรหัสผ่านใหม่ (8 ตัวขึ้นไป)') + '</span><input class="inp" id="fPw" type="password" maxlength="100" autocomplete="' + (lg ? 'current-password' : 'new-password') + '" placeholder="' + (su ? 'เว้นว่างได้ · ถ้าตั้ง อย่างน้อย 8 ตัวอักษร' : 'อย่างน้อย 8 ตัวอักษร') + '"></label>' : '') +
         (su && !s2 ? consentHtml() : '') +
         (su ? '<div class="note">📧 <b>อีเมลองค์กร</b> ยืนยันแล้วใช้งานได้ทันที · อีเมลอื่นรอผู้ดูแลระบบตรวจสอบ — <b>โครงการที่เลือกไว้จะถูกบันทึกไว้ให้เลย</b> ไม่ต้องสมัครซ้ำ</div>' : '') +
-        (lg ? '<p class="mini-l"><button type="button" class="linkb" id="fForgot">ลืมรหัสผ่าน?</button> รับรหัสยืนยันทางอีเมลแล้วตั้งรหัสใหม่ได้ทันที</p>' : '') +
+        (ot && !s2 ? '<div class="note">🔐 ไม่ต้องจำรหัสผ่าน — ระบบส่งรหัส 6 หลักไปที่อีเมลที่ผูกกับบัญชี ใช้ได้ 10 นาที ครั้งเดียว</div>' +
+          '<p class="mini-l"><button type="button" class="linkb" id="fUsePw">ใช้รหัสผ่านแทน</button> · ยังไม่เคยสมัคร? <button type="button" class="linkb" data-m="signup">ใช้งานครั้งแรก</button></p>' : '') +
+        (lg ? '<p class="mini-l"><button type="button" class="linkb" id="fForgot">ลืมรหัสผ่าน?</button> · <button type="button" class="linkb" data-m="otp">📧 รับรหัสทางอีเมลแทน (ไม่ต้องใช้รหัสผ่าน)</button></p>' : '') +
         '<label class="chk"><input type="checkbox" id="fRem" checked><span>จดจำบนอุปกรณ์นี้ (เก็บเฉพาะรหัสเข้าใช้ ไม่เก็บรหัสพนักงานและชื่อ)</span></label>' +
         '<div class="err hidden" id="fErr" role="alert"></div><div class="row"><button class="btn" type="button" data-close>ยกเลิก</button><button class="btn pri" id="fGo" type="submit">' + btnTxt + '</button></div></form>');
       if ($('fAck')) $('fAck').checked = f.ack;
       if (errMsg) showErr(errMsg);
       $('dlgBody').querySelectorAll('[data-m]').forEach(function (b) { b.onclick = function () { keep(); mode = b.dataset.m; step = 1; render(); }; });
       if ($('fForgot')) $('fForgot').onclick = function () { keep(); mode = 'reset'; step = 1; render(); };
+      if ($('fUsePw')) $('fUsePw').onclick = function () { keep(); mode = 'login'; step = 1; render(); };
       if ($('fEdit')) $('fEdit').onclick = function () { step = 1; render(); };
       if (su) $('fCode').addEventListener('input', function () { this.value = this.value.replace(/\D/g, '').slice(0, 7); });
       if ($('fOtp')) {
-        $('fOtp').addEventListener('input', function () { this.value = this.value.replace(/\D/g, '').slice(0, 6); if (this.value.length === 6 && $('fPw')) $('fPw').focus(); });
+        $('fOtp').addEventListener('input', function () {
+          this.value = this.value.replace(/\D/g, '').slice(0, 6);
+          if (this.value.length !== 6) return;
+          if ($('fPw')) $('fPw').focus(); else if (ot) $('fGo').click();   // เข้าด้วยรหัสทางอีเมล: ครบ 6 หลักแล้วเข้าสู่ระบบเลย
+        });
         setTimeout(function () { $('fOtp').focus(); }, 80);
         var left = (sent && Number(sent.resendIn)) || 60, rb = $('fResend');
         var tick = function () { rb.textContent = left > 0 ? 'ส่งรหัสอีกครั้ง (' + left + ')' : 'ส่งรหัสอีกครั้ง'; rb.disabled = left > 0; left--; if (left < 0) clearInterval(timer); };
@@ -746,7 +788,8 @@ body{background:radial-gradient(900px 420px at 100% -10%,#e6f3ff 0%,transparent 
     }
     function requestOtp(btn) {
       busy(btn, true, 'กำลังส่ง…');
-      post(mode === 'signup' ? { action: 'portalSignupStart', code: f.code, name: f.name, email: f.email, ack: true, noticeVersion: NOTICE_VER } : { action: 'portalResetStart', id: f.code })
+      post(mode === 'signup' ? { action: 'portalSignupStart', code: f.code, name: f.name, email: f.email, ack: true, noticeVersion: NOTICE_VER }
+        : { action: mode === 'otp' ? 'portalOtpLoginStart' : 'portalResetStart', id: f.code })
         .then(function (r) {
           busy(btn, false, ' ');
           if (r && r.ok) { sent = r; step = 2; render(); return; }
@@ -757,7 +800,7 @@ body{background:radial-gradient(900px 420px at 100% -10%,#e6f3ff 0%,transparent 
     function submit(e) {
       e.preventDefault();
       if (step === 1) keep();
-      var su = mode === 'signup', rs = mode === 'reset', lg = mode === 'login', pw = $('fPw') ? $('fPw').value : '', otp = $('fOtp') ? $('fOtp').value : '';
+      var su = mode === 'signup', rs = mode === 'reset', lg = mode === 'login', ot = mode === 'otp', pw = $('fPw') ? $('fPw').value : '', otp = $('fOtp') ? $('fOtp').value : '';
       var code = f.code.replace(/\s+/g, ''), name = f.name.replace(/\s+/g, ' ');
       if (!/^\d{7}$/.test(code) && (su || !EMAIL_RE.test(code))) return showErr(su ? 'รหัสเจ้าหน้าที่ต้องเป็นตัวเลข 7 หลัก' : 'กรอกรหัสเจ้าหน้าที่ 7 หลัก หรืออีเมล');
       if (su && (name.length < 3 || name.indexOf(' ') === -1)) return showErr('กรุณากรอกทั้งชื่อและนามสกุล');
@@ -766,11 +809,14 @@ body{background:radial-gradient(900px 420px at 100% -10%,#e6f3ff 0%,transparent 
       var btn = $('fGo');
       if (!lg && step === 1) { f.code = code; f.name = name; return requestOtp(btn); }
       if (!lg && !/^\d{6}$/.test(otp)) return showErr('กรุณากรอกรหัสยืนยัน 6 หลักจากอีเมล');
-      if (pw.length < (lg ? 1 : 8)) return showErr(lg ? 'กรุณากรอกรหัสผ่าน' : 'รหัสผ่านต้องมีอย่างน้อย 8 ตัวอักษร');
+      if (lg && !pw) return showErr('กรุณากรอกรหัสผ่าน');
+      if (rs && pw.length < 8) return showErr('รหัสผ่านต้องมีอย่างน้อย 8 ตัวอักษร');
+      if (su && pw && pw.length < 8) return showErr('รหัสผ่านต้องมีอย่างน้อย 8 ตัวอักษร (หรือเว้นว่าง แล้วใช้รหัสทางอีเมลเข้าสู่ระบบ)');
       var rem = $('fRem').checked;
       busy(btn, true, 'กำลังตรวจสอบ…');
       post(su ? { action: 'portalSignup', code: code, name: name, email: f.email, otp: otp, password: pw, ack: true, noticeVersion: NOTICE_VER }
          : rs ? { action: 'portalResetPassword', id: code, otp: otp, newPassword: pw, noticeVersion: NOTICE_VER }
+         : ot ? { action: 'portalOtpLogin', id: code, otp: otp, noticeVersion: NOTICE_VER }
               : { action: 'portalLogin', code: code, password: pw, noticeVersion: NOTICE_VER })
         .then(function (r) {
           busy(btn, false, ' ');
@@ -1073,10 +1119,12 @@ body{background:radial-gradient(900px 420px at 100% -10%,#e6f3ff 0%,transparent 
       sec('หน่วยงาน / ประชาชน / บริษัท', H.length, H.map(function (h) {
         return '<div class="ri"><span class="t"><b>' + (typeLbl[h.type] || '') + ' · ' + esc(h.orgName ? h.orgName + ' (' + h.name + ')' : h.name) + '</b><small>' + esc(h.projectLabel) + ' · ' + esc(h.createdAt) +
           (h.phone ? ' · ☎ ' + esc(h.phone) : '') + (h.email ? ' · ' + esc(h.email) : '') + (h.requestedBy ? ' · ยื่นโดย ' + esc(h.requestedBy) : '') + (h.note ? '<br>📝 ' + esc(h.note) : '') + '</small></span>' +
-          (h.needsPin ? '<input class="inp" style="width:120px;height:32px" id="pin_' + esc(h.joinId) + '" inputmode="numeric" maxlength="8" placeholder="PIN 4–8 หลัก" aria-label="PIN ของหน่วยงานสำหรับ Paperless">' : '') +
+          (h.needsPin || h.needsActPin ? '<input class="inp" style="width:150px;height:32px" id="pin_' + esc(h.joinId) + '" inputmode="numeric" maxlength="8" placeholder="PIN (ว่าง = สุ่มให้)" aria-label="PIN ของหน่วยงาน 4–8 หลัก เว้นว่างให้ระบบสุ่ม">' : '') +
           '<button class="btn sm" data-rh="' + esc(h.joinId) + '" data-ok="0">ไม่อนุมัติ</button><button class="btn sm pri" data-rh="' + esc(h.joinId) + '" data-ok="1">อนุมัติ</button></div>';
       }).join('')) +
-      '<p class="note">อนุมัติคำขอหน่วยงานของ Paperless / ตลับหมึก / คัดแยก แบ่งปัน → ระบบเพิ่มชื่อหน่วยงานในรายชื่อของโครงการนั้นให้อัตโนมัติ (Paperless ต้องตั้ง PIN ให้หน่วยงานใช้บันทึกยอด)</p>';
+      (r.issuedPin ? '<div class="pinout" role="status">🔑 PIN ของ <b>' + esc(r.reviewedDept || 'หน่วยงาน') + '</b>: <b class="pin">' + esc(r.issuedPin) + '</b><br>' +
+        (r.pinMailedTo ? '✉️ ส่ง PIN ถึงเจ้าหน้าที่ผู้ยื่นคำขอแล้ว (' + esc(r.pinMailedTo) + ')' : '⚠️ ส่งอีเมลไม่ได้ (ผู้ยื่นยังไม่ยืนยันอีเมล) — กรุณาแจ้ง PIN นี้ให้หน่วยงานเอง ระบบจะไม่แสดงอีกครั้ง') + '</div>' : '') +
+      '<p class="note">อนุมัติคำขอหน่วยงานของ Paperless / ตลับหมึก / คัดแยก แบ่งปัน → ระบบเพิ่มชื่อหน่วยงานในรายชื่อของโครงการนั้นให้อัตโนมัติ · <b>PIN เว้นว่างได้</b> ระบบสุ่ม PIN 6 หลักและส่งถึงอีเมลที่ยืนยันแล้วของผู้ยื่นให้เอง · ไม่อยากรออนุมัติทีละคำขอ? ตั้งกลุ่มนั้นเป็น <b>⚡ เข้าได้เลย</b> ในแท็บ "ตั้งค่าโครงการ"</p>';
     b.querySelectorAll('[data-ra],[data-rj],[data-rh]').forEach(function (x) {
       x.onclick = function () {
         var ok = x.dataset.ok === '1', p;
@@ -1092,19 +1140,32 @@ body{background:radial-gradient(900px 420px at 100% -10%,#e6f3ff 0%,transparent 
   function paintCatalog(r) {
     if (!admGuard(r)) return;
     var b = $('aBody'); if (!b) return;
-    var cols = [['forStaff', '🩺 เจ้าหน้าที่'], ['forDept', '🏢 หน่วยงาน'], ['forPublic', '🙋 ประชาชน'], ['forCompany', '🏭 บริษัท'], ['isOpen', 'เปิดรับสมัคร'], ['autoApprove', 'อนุมัติอัตโนมัติ']];
-    var val = function (p, k) { return k === 'forStaff' ? p.audiences.staff : k === 'forDept' ? p.audiences.dept : k === 'forPublic' ? p.audiences.public : k === 'forCompany' ? p.audiences.company : p[k]; };
-    b.innerHTML = '<p class="sub">กำหนดว่าแต่ละโครงการ <b>เปิดให้ใครร่วม</b> · "อนุมัติอัตโนมัติ" = สมัครแล้วเป็นสมาชิกทันที (คำขอของหน่วยงานรอผู้ดูแลเสมอ)</p>' +
-      '<div class="tbl-wrap" style="max-height:none"><table class="adm-tbl"><thead><tr><th>โครงการ</th>' + cols.map(function (c) { return '<th>' + c[1] + '</th>'; }).join('') + '<th>ลำดับ</th><th style="text-align:left">ข้อความเชิญชวน</th></tr></thead><tbody>' +
+    // v1.16: แต่ละกลุ่มเลือกได้ 3 แบบ — ปิด / สมัคร (รออนุมัติ) / เข้าได้เลย
+    var groups = [['staff', '🩺 เจ้าหน้าที่'], ['dept', '🏢 หน่วยงาน'], ['public', '🙋 ประชาชน'], ['company', '🏭 บริษัท']];
+    var modeOf = function (p, a) { return !p.audiences[a] ? 'off' : (p.autoBy ? p.autoBy[a] : (p.autoApprove && a !== 'dept')) ? 'instant' : 'review'; };
+    var sel = function (p, a, lbl) {
+      var m = modeOf(p, a);
+      return '<td><select class="inp amode m-' + m + '" data-a="' + a + '" aria-label="' + esc(p.label + ' ' + lbl) + '">' +
+        [['off', '— ปิด'], ['review', '⏳ รออนุมัติ'], ['instant', '⚡ เข้าได้เลย']].map(function (o) { return '<option value="' + o[0] + '"' + (o[0] === m ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></td>';
+    };
+    b.innerHTML = '<p class="sub">กำหนดแยกทีละกลุ่มว่าแต่ละโครงการ <b>ใครร่วมได้ และต้องรออนุมัติหรือไม่</b></p>' +
+      '<div class="legend"><span><b>— ปิด</b> กลุ่มนี้ไม่เห็นปุ่มสมัคร</span><span><b>⏳ รออนุมัติ</b> สมัครแล้วรอผู้ดูแลอนุมัติในแท็บ "รออนุมัติ"</span><span><b>⚡ เข้าได้เลย</b> สมัครแล้วเป็นสมาชิกทันที</span></div>' +
+      '<p class="mini-l">หน่วยงานที่ตั้ง "เข้าได้เลย": ใช้ได้ทันทีเมื่อชื่อหน่วยงานมีในระบบและผู้ยื่นเป็นเจ้าหน้าที่ที่ยืนยันแล้ว (ชื่อใหม่ยังรอตรวจ) · โครงการที่ใช้ PIN ระบบสุ่ม PIN แล้วส่งอีเมลถึงผู้ยื่นให้</p>' +
+      '<div class="tbl-wrap" style="max-height:none"><table class="adm-tbl"><thead><tr><th>โครงการ</th>' + groups.map(function (g) { return '<th>' + g[1] + '</th>'; }).join('') + '<th>เปิดรับสมัคร</th><th>ลำดับ</th><th style="text-align:left">ข้อความเชิญชวน</th></tr></thead><tbody>' +
       r.projects.map(function (p) {
-        return '<tr data-k="' + esc(p.key) + '"><td>' + esc(p.emoji) + ' ' + esc(p.label) + '</td>' + cols.map(function (c) { return '<td><input type="checkbox" data-f="' + c[0] + '"' + (val(p, c[0]) ? ' checked' : '') + ' aria-label="' + esc(p.label + ' ' + c[1]) + '"></td>'; }).join('') +
+        return '<tr data-k="' + esc(p.key) + '"><td>' + esc(p.emoji) + ' ' + esc(p.label) + '</td>' + groups.map(function (g) { return sel(p, g[0], g[1]); }).join('') +
+          '<td><input type="checkbox" data-f="isOpen"' + (p.isOpen ? ' checked' : '') + ' aria-label="' + esc(p.label) + ' เปิดรับสมัคร"></td>' +
           '<td><input class="inp" style="min-width:56px;width:56px" type="number" min="1" max="99" data-f="sortOrder" value="' + p.sortOrder + '"></td>' +
           '<td style="text-align:left"><input class="inp" data-f="tagline" maxlength="200" value="' + esc(p.tagline) + '"><input class="inp" style="margin-top:4px" data-f="howTo" maxlength="300" placeholder="วิธีร่วม" value="' + esc(p.howTo) + '"></td></tr>';
       }).join('') + '</tbody></table></div><div class="row"><button class="btn pri" id="aSave" type="button">💾 บันทึกการตั้งค่า</button></div>';
+    b.querySelectorAll('select.amode').forEach(function (s) { s.onchange = function () { s.className = 'inp amode m-' + s.value; }; });
     $('aSave').onclick = function () {
       var items = Array.prototype.map.call(b.querySelectorAll('tr[data-k]'), function (tr) {
         var o = { key: tr.dataset.k, label: (r.projects.filter(function (p) { return p.key === tr.dataset.k; })[0] || {}).label };
         tr.querySelectorAll('[data-f]').forEach(function (el) { o[el.dataset.f] = el.type === 'checkbox' ? el.checked : el.value; });
+        var key = { staff: 'forStaff', dept: 'forDept', public: 'forPublic', company: 'forCompany' };
+        o.autoBy = {};
+        tr.querySelectorAll('select[data-a]').forEach(function (s) { o[key[s.dataset.a]] = s.value !== 'off'; o.autoBy[s.dataset.a] = s.value === 'instant'; });
         return o;
       });
       var btn = this; busy(btn, true, 'กำลังบันทึก…');
@@ -1137,7 +1198,7 @@ body{background:radial-gradient(900px 420px at 100% -10%,#e6f3ff 0%,transparent 
       ['compost', 'ปุ๋ยหมักใบไม้', '🪴', '#65a30d', 'ใบไม้และเศษหญ้าในโรงพยาบาลกลายเป็นปุ๋ยหมัก — ลงทะเบียนขอรับได้', 'กรอกคำขอรับปุ๋ยหมัก แล้วรับของตามนัด', [1, 1, 1, 1], 1, 1, 'request', ['cpKg', 'ปุ๋ยหมักที่ผลิตได้', 'กก.', 1, 90]]
     ];
     var AUDK = ['staff', 'dept', 'public', 'company'];
-    var cat = P.map(function (x, i) { var a = {}; AUDK.forEach(function (k, j) { a[k] = !!x[6][j]; }); return { key: x[0], label: x[1], emoji: x[2], color: x[3], tagline: x[4], howTo: x[5], audiences: a, isOpen: !!x[7], autoApprove: !!x[8], action: x[9], sortOrder: i + 1 }; });
+    var cat = P.map(function (x, i) { var a = {}; AUDK.forEach(function (k, j) { a[k] = !!x[6][j]; }); return { key: x[0], label: x[1], emoji: x[2], color: x[3], tagline: x[4], howTo: x[5], audiences: a, isOpen: !!x[7], autoApprove: !!x[8], autoBy: { staff: !!x[8], dept: false, public: !!x[8], company: !!x[8] }, action: x[9], sortOrder: i + 1 }; });
     var depts = [['งานเวชระเบียน', ['paperless', 'cartridge', 'share']], ['งานการเงิน', ['paperless', 'cartridge']], ['หอผู้ป่วยอายุรกรรม 1', ['cartridge', 'share', 'em']], ['ฝ่ายโภชนาการ', ['kitchen', 'em', 'compost']], ['งานพัสดุ', ['share', 'cartridge']], ['ห้องฉุกเฉิน', ['paperless']]];
     var joins = { staff: {}, member: {}, dept: [] }, members = {}, sess = null, pend = [];
     function seed(key, y, m, basis) { var s = 0; for (var i = 0; i < key.length; i++) s += key.charCodeAt(i); var calY = basis === 'fiscal' && m >= 10 ? y - 1 : y; var x = Math.sin(s * 7 + calY * 13 + m * 3.1) * 0.5 + 0.8; var now = new Date(); if (calY > now.getFullYear() || (calY === now.getFullYear() && m > now.getMonth() + 1)) return 0; return x; }
@@ -1196,19 +1257,19 @@ body{background:radial-gradient(900px 420px at 100% -10%,#e6f3ff 0%,transparent 
         var demoOrg = function (e) { return /@([\w-]+\.)*redcross\.or\.th$/i.test(String(e || '')); };
         var demoMask = function (e) { e = String(e || ''); var i = e.indexOf('@'); return i < 1 ? '' : e.charAt(0) + '•••' + e.slice(i); };
         if (a === 'portalSignupStart') { if (!/^\d{7}$/.test(b.code)) return err('รหัสเจ้าหน้าที่ต้องเป็นตัวเลข 7 หลัก'); if (b.code === '1111111') return { ok: false, code: 'HAS_ACCOUNT', error: 'รหัสนี้มีบัญชีแล้ว — กด "ลืมรหัสผ่าน" เพื่อรับรหัสยืนยันทางอีเมลแล้วตั้งรหัสผ่านใหม่ได้ทันที (ตัวอย่าง)' }; return { ok: true, sent: true, emailMasked: demoMask(b.email), orgEmail: demoOrg(b.email), resendIn: 30, ttl: 600 }; }
-        if (a === 'portalResetStart') return { ok: true, sent: true, resendIn: 30, message: 'ตัวอย่าง: ถ้ามีบัญชีที่ผูกอีเมลไว้ ระบบส่งรหัสยืนยันไปแล้ว (รหัสตัวอย่าง 123456)' };
-        if ((a === 'portalSignup' || a === 'portalResetPassword') && b.otp !== '123456') return { ok: false, code: 'BAD_OTP', error: 'รหัสยืนยันไม่ถูกต้อง (โหมดตัวอย่างใช้ 123456)' };
-        if (a === 'portalResetPassword') { b.code = /^\d{7}$/.test(b.id) ? b.id : '1111111'; a = 'portalLogin'; }
+        if (a === 'portalResetStart' || a === 'portalOtpLoginStart') return { ok: true, sent: true, resendIn: 30, message: 'ตัวอย่าง: ถ้ามีบัญชีที่ผูกอีเมลไว้ ระบบส่งรหัสยืนยันไปแล้ว (รหัสตัวอย่าง 123456)' };
+        if ((a === 'portalSignup' || a === 'portalResetPassword' || a === 'portalOtpLogin') && b.otp !== '123456') return { ok: false, code: 'BAD_OTP', error: 'รหัสยืนยันไม่ถูกต้อง (โหมดตัวอย่างใช้ 123456)' };
+        if (a === 'portalResetPassword' || a === 'portalOtpLogin') { b.code = /^\d{7}$/.test(b.id) ? b.id : '1111111'; a = 'portalLogin'; }
         if (a === 'portalLogin' && !/^\d{7}$/.test(b.code) && /@/.test(b.code)) b.code = '1111111';
         if (a === 'portalLogin' || a === 'portalSignup') { if (!/^\d{7}$/.test(b.code)) return err('รหัสเจ้าหน้าที่ต้องเป็นตัวเลข 7 หลัก'); sess = { code: b.code, name: b.name || 'สมชาย ใจดี', status: a === 'portalSignup' && !demoOrg(b.email) ? 'pending' : 'approved' }; return { ok: true, autoApproved: sess.status === 'approved', token: 'demo', user: { codeMasked: '•••••' + b.code.slice(-2), nameMasked: (sess.name.split(' ')[0]) + ' ' + (sess.name.split(' ')[1] || '').charAt(0) + '•••', firstName: sess.name.split(' ')[0], status: sess.status } };
         }
         if (a === 'hubStaffStatus') return sess ? { ok: true, user: { codeMasked: '•••••' + sess.code.slice(-2), nameMasked: sess.name.split(' ')[0] + ' •••', firstName: sess.name.split(' ')[0], status: sess.status }, joins: joins.staff, deptRequests: joins.dept, projects: [{ key: 'frytofly', label: 'ทอดไม่ทิ้ง', count: 4, amount: 12.5, unit: 'แกลลอน', lastDate: '2026-11-02' }] } : err('กรุณาเข้าสู่ระบบใหม่อีกครั้ง', 'AUTH');
-        if (a === 'hubJoinStaff') { var e1 = okKeys(b.projectKeys, 'staff'); if (e1) return e1; var r1 = {}; b.projectKeys.forEach(function (k) { var st = catOf(k).autoApprove ? 'approved' : 'pending'; joins.staff[k] = joins.staff[k] === 'approved' ? 'approved' : st; r1[k] = joins.staff[k]; if (st === 'pending') pend.push({ t: 'staff', k: k }); }); return { ok: true, result: r1, joins: joins.staff, accountPending: sess && sess.status === 'pending' }; }
-        if (a === 'hubDeptJoin') { var e2 = okKeys(b.projectKeys, 'dept'); if (e2) return e2; var r2 = {}; b.projectKeys.forEach(function (k) { joins.dept.push({ dept: b.deptName, projectKey: k, status: 'pending' }); r2[k] = 'created'; pend.push({ t: 'dept', k: k, n: b.deptName, note: b.note }); }); return { ok: true, dept: b.deptName, result: r2, joins: jm('dept', b.deptName) }; }
+        if (a === 'hubJoinStaff') { var e1 = okKeys(b.projectKeys, 'staff'); if (e1) return e1; var r1 = {}; b.projectKeys.forEach(function (k) { var st = catOf(k).autoBy.staff ? 'approved' : 'pending'; joins.staff[k] = joins.staff[k] === 'approved' ? 'approved' : st; r1[k] = joins.staff[k]; if (st === 'pending') pend.push({ t: 'staff', k: k }); }); return { ok: true, result: r1, joins: joins.staff, accountPending: sess && sess.status === 'pending' }; }
+        if (a === 'hubDeptJoin') { var e2 = okKeys(b.projectKeys, 'dept'); if (e2) return e2; var r2 = {}; b.projectKeys.forEach(function (k) { var ok = catOf(k).autoBy.dept; joins.dept.push({ dept: b.deptName, projectKey: k, status: ok ? 'approved' : 'pending' }); r2[k] = ok ? 'approved' : 'created'; if (!ok) pend.push({ t: 'dept', k: k, n: b.deptName, note: b.note }); }); return { ok: true, dept: b.deptName, result: r2, joins: jm('dept', b.deptName) }; }
         if (a === 'hubRegister') {
           var e3 = okKeys(b.projectKeys, b.type); if (e3) return e3;
           var id = (b.type === 'company' ? 'C-' : 'P-') + Math.random().toString(36).slice(2, 8).toUpperCase().replace(/[01OIL]/g, 'X');
-          var mj = {}; b.projectKeys.forEach(function (k) { mj[k] = catOf(k).autoApprove ? 'approved' : 'pending'; });
+          var mj = {}; b.projectKeys.forEach(function (k) { mj[k] = catOf(k).autoBy[b.type] ? 'approved' : 'pending'; });
           members[id] = { phone: b.phone.replace(/\D/g, ''), name: b.name, org: b.orgName, type: b.type, joins: mj, email: b.email };
           var ph = members[id].phone;
           return { ok: true, member: { memberId: id, type: b.type, nameMasked: b.name.split(' ')[0] + ' •••', orgName: b.orgName, phoneMasked: ph.slice(0, 2) + '••••••' + ph.slice(-2), emailMasked: b.email ? b.email.charAt(0) + '•••' + b.email.slice(b.email.indexOf('@')) : '' }, result: mj, joins: mj };
@@ -1217,7 +1278,7 @@ body{background:radial-gradient(900px 420px at 100% -10%,#e6f3ff 0%,transparent 
           var mid = String(b.memberId || '').toUpperCase().replace(/[^A-Z0-9]/g, '').replace(/^([PC])/, '$1-'), m = members[mid];
           if (!m || m.phone !== String(b.phone || '').replace(/\D/g, '')) return err('รหัสสมาชิกหรือเบอร์โทรไม่ถูกต้อง', 'BAD_MEMBER');
           var pub = { memberId: mid, type: m.type, nameMasked: m.name.split(' ')[0] + ' •••', orgName: m.org };
-          if (a === 'hubMemberJoin') { var e4 = okKeys(b.projectKeys, m.type); if (e4) return e4; var r4 = {}; b.projectKeys.forEach(function (k) { m.joins[k] = catOf(k).autoApprove ? 'approved' : 'pending'; r4[k] = m.joins[k]; }); return { ok: true, member: pub, result: r4, joins: m.joins }; }
+          if (a === 'hubMemberJoin') { var e4 = okKeys(b.projectKeys, m.type); if (e4) return e4; var r4 = {}; b.projectKeys.forEach(function (k) { m.joins[k] = catOf(k).autoBy[m.type] ? 'approved' : 'pending'; r4[k] = m.joins[k]; }); return { ok: true, member: pub, result: r4, joins: m.joins }; }
           if (a === 'hubMemberLeave') { delete m.joins[b.projectKey]; return { ok: true, joins: m.joins }; }
           if (a === 'hubMemberDelete') { delete members[mid]; return { ok: true, deleted: true }; }
           return { ok: true, member: pub, joins: m.joins, projects: [] };
@@ -1230,9 +1291,9 @@ body{background:radial-gradient(900px 420px at 100% -10%,#e6f3ff 0%,transparent 
           if (b.op === 'inbox') return inbox();
           if (b.op === 'reviewAccount') { if (sess) sess.status = b.approve ? 'approved' : 'pending'; return inbox(); }
           if (b.op === 'reviewStaffJoin') { var sj = pend.filter(function (x) { return x.t === 'staff'; })[Number(b.requestId.slice(1))]; if (sj) { joins.staff[sj.k] = b.approve ? 'approved' : 'rejected'; pend.splice(pend.indexOf(sj), 1); } return inbox(); }
-          if (b.op === 'reviewHubJoin') { var hj = pend.filter(function (x) { return x.t === 'dept'; })[Number(b.joinId.slice(1))]; if (hj) { if (b.approve && hj.k === 'paperless' && !/^\d{4,8}$/.test(b.deptPin || '')) return err('หน่วยงาน Paperless ต้องตั้ง PIN เป็นตัวเลข 4–8 หลัก'); joins.dept.forEach(function (d) { if (d.dept === hj.n && d.projectKey === hj.k) d.status = b.approve ? 'approved' : 'rejected'; }); if (b.approve) { var row = depts.filter(function (d) { return d[0] === hj.n; })[0]; if (!row) depts.push(row = [hj.n, []]); row[1].push(hj.k); } pend.splice(pend.indexOf(hj), 1); } return inbox(); }
+          if (b.op === 'reviewHubJoin') { var hj = pend.filter(function (x) { return x.t === 'dept'; })[Number(b.joinId.slice(1))]; var issued = ''; if (hj) { if (b.approve && hj.k === 'paperless' && b.deptPin && !/^\d{4,8}$/.test(b.deptPin)) return err('หน่วยงาน Paperless ต้องตั้ง PIN เป็นตัวเลข 4–8 หลัก'); if (b.approve && hj.k === 'paperless') issued = b.deptPin || '583204'; joins.dept.forEach(function (d) { if (d.dept === hj.n && d.projectKey === hj.k) d.status = b.approve ? 'approved' : 'rejected'; }); if (b.approve) { var row = depts.filter(function (d) { return d[0] === hj.n; })[0]; if (!row) depts.push(row = [hj.n, []]); row[1].push(hj.k); } pend.splice(pend.indexOf(hj), 1); } var ib = inbox(); if (issued) { ib.issuedPin = issued; ib.pinMailedTo = 's•••@redcross.or.th'; ib.reviewedDept = hj.n; } return ib; }
           if (b.op === 'catalog') return { ok: true, projects: cat };
-          if (b.op === 'saveCatalog') { b.items.forEach(function (it) { var c = catOf(it.key); if (!c) return; c.audiences = { staff: it.forStaff, dept: it.forDept, public: it.forPublic, company: it.forCompany }; c.isOpen = it.isOpen; c.autoApprove = it.autoApprove; c.tagline = it.tagline; c.howTo = it.howTo; c.sortOrder = Number(it.sortOrder) || c.sortOrder; }); cat.sort(function (x, y) { return x.sortOrder - y.sortOrder; }); return { ok: true, saved: b.items.length, projects: cat }; }
+          if (b.op === 'saveCatalog') { b.items.forEach(function (it) { var c = catOf(it.key); if (!c) return; c.audiences = { staff: it.forStaff, dept: it.forDept, public: it.forPublic, company: it.forCompany }; c.isOpen = it.isOpen; if (it.autoBy) { c.autoBy = it.autoBy; c.autoApprove = it.autoBy.staff; } c.tagline = it.tagline; c.howTo = it.howTo; c.sortOrder = Number(it.sortOrder) || c.sortOrder; }); cat.sort(function (x, y) { return x.sortOrder - y.sortOrder; }); return { ok: true, saved: b.items.length, projects: cat }; }
           if (b.op === 'members') return { ok: true, members: Object.keys(members).map(function (id) { var m = members[id]; return { memberId: id, type: m.type, name: m.name, orgName: m.org, phone: m.phone, email: m.email, createdAt: '2026-11-27', joins: Object.keys(m.joins).map(function (k) { return k + ':' + m.joins[k]; }) }; }) };
         }
         return err('ไม่รู้จักคำสั่ง');
